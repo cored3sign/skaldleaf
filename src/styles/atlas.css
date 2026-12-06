@@ -256,6 +256,14 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 .lobj p { margin: 4px 0 8px; font-size: 14.5px; line-height: 1.4; color: var(--ink2); }
 .lobj .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--ink3); }
 .lobj select { max-width: 150px; font-size: 13px; }
+.libcol h2 small { font: 500 14px var(--ui); color: var(--ink3); }
+.libhint { font-size: 14.5px; }
+.libadd { width: 100%; border-style: dashed; }
+.lobj-actions { display: flex; gap: 10px; }
+.pullrow { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.pullrow select { flex: 1; min-height: 30px; }
+.libform .field { width: 100%; margin-bottom: 6px; }
+.libform .lbl { margin-top: 6px; }
 
 /* Universe */
 .uni { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }

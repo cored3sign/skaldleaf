@@ -45,7 +45,9 @@ A glassblower.
 
 beforeEach(() => storeData.clear());
 
-async function open(files: Record<string, string> = { ...sampleFiles(), [CHARS]: FILE }) {
+const LIBRARY = "---\nskaldleaf: library\nkind: Characters\n---\n## The Auditor\n\n### On the page\n\n- **Look:** Black coat\n- **Voice:** Measured\n\n### Beneath\n\n- **Wants:** A clean report\n";
+
+async function open(files: Record<string, string> = { ...sampleFiles(), [CHARS]: FILE, "Library/Characters.md": LIBRARY }) {
   const fs = new MemoryFs(files);
   render(
     <ToastProvider>
@@ -115,7 +117,7 @@ describe("characters", () => {
   it("detach requires a reason and records a note", async () => {
     const { fs, user } = await open();
     await user.click(await screen.findByRole("button", { name: /^Inspector Hale/ }));
-    expect(screen.getByText(/Linked to library character/)).toHaveTextContent("The Auditor");
+    expect(await screen.findByText(/Linked to library character/)).toHaveTextContent("The Auditor");
     expect(screen.getByText("Overridden here")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Detach for this story…" }));
     const confirm = screen.getByRole("button", { name: "Detach for this story" });
@@ -131,9 +133,37 @@ describe("characters", () => {
   it("override buttons change the overrides list", async () => {
     const { fs, user } = await open();
     await user.click(await screen.findByRole("button", { name: /^Inspector Hale/ }));
-    await user.click(screen.getByRole("button", { name: "Override Voice for this story" }));
+    await user.click(await screen.findByRole("button", { name: "Override Voice for this story" }));
     await vi.waitFor(() => expect(fs.files[CHARS]).toContain("- overrides: Look, Voice\n"));
     await user.click(await screen.findByRole("button", { name: "Clear override on Look" }));
     await vi.waitFor(() => expect(fs.files[CHARS]).toContain("- overrides: Voice\n"));
+  });
+
+  it("a linked character shows library values except its overrides", async () => {
+    const { user } = await open();
+    await user.click(await screen.findByRole("button", { name: /^Inspector Hale/ }));
+    expect(screen.getByRole("button", { name: "Look: Grey coat" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Voice: Measured" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Beneath the surface" }));
+    expect(screen.getByRole("button", { name: "Wants: A clean report" })).toBeInTheDocument();
+  });
+
+  it("editing a linked value overrides it for this story", async () => {
+    const { fs, user } = await open();
+    await user.click(await screen.findByRole("button", { name: /^Inspector Hale/ }));
+    await user.click(await screen.findByRole("button", { name: "Voice: Measured" }));
+    const box = screen.getByRole("textbox", { name: "Voice" });
+    await user.clear(box);
+    await user.type(box, "Sharp{Enter}");
+    await vi.waitFor(() => expect(fs.files[CHARS]).toContain("- overrides: Look, Voice\n"));
+    expect(fs.files[CHARS]).toContain("- **Voice:** Sharp\n");
+    expect(fs.files["Library/Characters.md"]).toBe(LIBRARY);
+  });
+
+  it("a missing original keeps the character's own rows", async () => {
+    const { user } = await open({ ...sampleFiles(), [CHARS]: FILE });
+    await user.click(await screen.findByRole("button", { name: /^Inspector Hale/ }));
+    expect(await screen.findByText(/isn't in the library anymore/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Voice: Clipped" })).toBeInTheDocument();
   });
 });

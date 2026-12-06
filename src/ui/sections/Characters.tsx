@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Row } from "../../storage/sections";
 import { useVault } from "../../state/VaultContext";
-import { addNote, renderCharacter, saveSection, type Character, type Project } from "../../storage/project";
+import { clearOverride, detach as detachFromLibrary, overrideField, readLibrary, resolveInstance, type LibraryItem, type Resolved } from "../../storage/library";
+import { renderCharacter, saveSection, type Character, type Project } from "../../storage/project";
 import { ChainIcon } from "../Icons";
 import { animate, drawStroke, EASE_OUT } from "../motion";
 import { StrataLines } from "../Strata";
@@ -12,6 +13,7 @@ type Layer = "page" | "beneath";
 const STARTER_PAGE = ["Who", "In public", "Wants"];
 const STARTER_BENEATH = ["Needs", "Wound", "Backstory"];
 const libraryName = (ref: string) => ref.split("#").pop() || ref;
+const lc = (s: string) => s.trim().toLowerCase();
 
 /** The rows rise and the seams draw in when the surface peels back. */
 function revealStrata(el: HTMLElement | null) {
@@ -26,9 +28,25 @@ export function Characters({ project, reload }: { project: Project; reload: () =
   const [layer, setLayer] = useState<Layer>("page");
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
+  const [lib, setLib] = useState<LibraryItem[] | null>(null);
   const strata = useRef<HTMLDivElement>(null);
   const chars = project.characters;
   const c = chars[Math.min(current, chars.length - 1)];
+  const needsLibrary = chars.some((x) => x.instanceOf);
+
+  useEffect(() => {
+    if (!fs || !config || !needsLibrary) return;
+    let live = true;
+    readLibrary(fs, config.layout)
+      .then((items) => live && setLib(items))
+      .catch((e) => live && setError(`Skaldleaf couldn't read the library. ${detail(e)}`));
+    return () => {
+      live = false;
+    };
+  }, [fs, config, needsLibrary, project]);
+
+  const resolved = c && (!c.instanceOf || lib) ? resolveInstance(c, lib ?? []) : null;
+  const linked = resolved?.state === "linked" || resolved?.state === "overridden";
 
   const write = async (next: Character) => {
     if (!fs || !config) return;
@@ -62,12 +80,44 @@ export function Characters({ project, reload }: { project: Project; reload: () =
     }
   };
 
+  const viaLibrary = async (job: () => Promise<void>, what: string) => {
+    try {
+      await job();
+      setError("");
+      await reload();
+    } catch (e) {
+      setError(`Skaldleaf couldn't ${what}. ${detail(e)}`);
+      throw e;
+    }
+  };
+
   const detach = async (reason: string) => {
     if (!fs || !config || !c) return;
-    await write({ ...c, detached: true, detachNote: reason });
-    await addNote(fs, config.layout, project.story, { where: `Detached: ${c.title}`, text: reason });
-    await reload();
+    await viaLibrary(() => detachFromLibrary(fs, config.layout, project.story, c, lib ?? [], reason), `detach ${c.title}`);
     toast(`Detached. ${c.title} is now a one-off for this story.`, "chain");
+  };
+
+  /** Sets a value: a linked field the library has becomes an override; anything else is the story's own row. */
+  const setValue = async (layer: Layer, i: number, field: string, value: string) => {
+    if (!fs || !config || !c || !resolved) return;
+    const original = resolved.original;
+    if (linked && original && [...original.page, ...original.beneath].some((x) => lc(x.field) === lc(field)))
+      return viaLibrary(() => overrideField(fs, config.layout, project.story, c, lib ?? [], field, value), `save ${field}`);
+    const own = layer === "page" ? c.page : c.beneath;
+    const at = linked ? own.findIndex((x) => lc(x.field) === lc(field)) : i;
+    const rows = at >= 0 ? own.map((r, j) => (j === at ? { ...r, value } : r)) : [...own, { field, value }];
+    return write({ ...c, ...(layer === "page" ? { page: rows } : { beneath: rows }) });
+  };
+
+  const addField = (layer: Layer, field: string) => {
+    if (!c) return Promise.resolve();
+    const own = layer === "page" ? c.page : c.beneath;
+    return write({ ...c, ...(layer === "page" ? { page: [...own, { field, value: "" }] } : { beneath: [...own, { field, value: "" }] }) });
+  };
+
+  const toggleOverride = (field: string, on: boolean) => {
+    if (!fs || !config || !c) return Promise.resolve();
+    return viaLibrary(() => (on ? overrideField(fs, config.layout, project.story, c, lib ?? [], field) : clearOverride(fs, config.layout, project.story, c, lib ?? [], field)), on ? `override ${field}` : `clear the override on ${field}`);
   };
 
   return (
@@ -106,7 +156,7 @@ export function Characters({ project, reload }: { project: Project; reload: () =
               <h2>{c.title}</h2>
               {c.role && <span className="crole">{c.role}</span>}
             </div>
-            {c.instanceOf && <LinkBar c={c} onDetach={detach} />}
+            {c.instanceOf && resolved && <LinkBar c={c} state={resolved.state} onDetach={detach} />}
             <div className={layer === "beneath" ? "seg beneath" : "seg"} role="group" aria-label="Layer">
               <span className="thumb" aria-hidden="true" />
               <button type="button" aria-pressed={layer === "page"} onClick={() => pickLayer("page")}>
@@ -120,11 +170,11 @@ export function Characters({ project, reload }: { project: Project; reload: () =
             <div className={layer === "beneath" ? "layers beneath" : "layers"}>
               <div className="strata" ref={strata} data-testid="strata" aria-hidden={layer !== "beneath"} inert={layer !== "beneath"}>
                 <StrataLines />
-                <Rows c={c} layer="beneath" write={write} />
+                {resolved && <Rows rows={resolved.rows.beneath} resolved={resolved} linked={linked} layer="beneath" onValue={setValue} onAdd={addField} onOverride={toggleOverride} />}
               </div>
               <div className="surface" data-testid="surface" aria-hidden={layer !== "page"} inert={layer !== "page"}>
                 {c.text.trim() && <p className="ctext">{c.text}</p>}
-                <Rows c={c} layer="page" write={write} />
+                {resolved && <Rows rows={resolved.rows.page} resolved={resolved} linked={linked} layer="page" onValue={setValue} onAdd={addField} onOverride={toggleOverride} />}
               </div>
             </div>
           </div>
@@ -138,45 +188,51 @@ export function Characters({ project, reload }: { project: Project; reload: () =
   );
 }
 
-function Rows({ c, layer, write }: { c: Character; layer: Layer; write: (next: Character) => Promise<void> }) {
-  const rows = layer === "page" ? c.page : c.beneath;
-  const linked = !!c.instanceOf && !c.detached && layer === "page";
-  const [newField, setNewField] = useState<string | null>(null);
+type RowsProps = {
+  rows: Row[];
+  resolved: Resolved;
+  linked: boolean;
+  layer: Layer;
+  onValue: (layer: Layer, i: number, field: string, value: string) => Promise<void>;
+  onAdd: (layer: Layer, field: string) => Promise<void>;
+  onOverride: (field: string, on: boolean) => Promise<void>;
+};
 
-  const setRows = (next: Row[], extra: Partial<Character> = {}) => write({ ...c, ...(layer === "page" ? { page: next } : { beneath: next }), ...extra });
-  const setValue = (i: number, value: string) => setRows(rows.map((r, j) => (j === i ? { ...r, value } : r)));
-  const toggleOverride = (field: string, on: boolean) => write({ ...c, overrides: on ? [...c.overrides, field] : c.overrides.filter((f) => f.toLowerCase() !== field.toLowerCase()) });
+function Rows({ rows, resolved, linked, layer, onValue, onAdd, onOverride }: RowsProps) {
+  const [newField, setNewField] = useState<string | null>(null);
+  const fromLibrary = (field: string) => !!resolved.original && [...resolved.original.page, ...resolved.original.beneath].some((x) => lc(x.field) === lc(field));
 
   const addField = async (e: FormEvent) => {
     e.preventDefault();
     const field = (newField ?? "").trim().replace(/[*:]/g, "");
     if (!field) return;
-    await setRows([...rows, { field, value: "" }]).catch(() => {});
+    await onAdd(layer, field).catch(() => {});
     setNewField(null);
   };
 
   return (
     <div className="rows">
       {rows.map((r, i) => {
-        const overridden = c.overrides.some((f) => f.toLowerCase() === r.field.toLowerCase());
+        const overridden = resolved.overridden.has(lc(r.field));
+        const showLink = linked && fromLibrary(r.field);
         return (
           <div className="frow" key={`${i}-${r.field}`}>
             <span className="k">{r.field}</span>
             <span className="v-wrap">
-              <Value field={r.field} value={r.value} onSave={(v) => setValue(i, v)} />
-              {linked && (
+              <Value field={r.field} value={r.value} onSave={(v) => onValue(layer, i, r.field, v)} />
+              {showLink && (
                 <span className="ovr">
                   {overridden ? (
                     <>
                       <span className="badge">Overridden here</span>
-                      <button type="button" className="linkish" aria-label={`Clear override on ${r.field}`} onClick={() => void toggleOverride(r.field, false).catch(() => {})}>
+                      <button type="button" className="linkish" aria-label={`Clear override on ${r.field}`} onClick={() => void onOverride(r.field, false).catch(() => {})}>
                         Clear override
                       </button>
                     </>
                   ) : (
                     <>
                       <span className="badge lib">From library</span>
-                      <button type="button" className="linkish" aria-label={`Override ${r.field} for this story`} onClick={() => void toggleOverride(r.field, true).catch(() => {})}>
+                      <button type="button" className="linkish" aria-label={`Override ${r.field} for this story`} onClick={() => void onOverride(r.field, true).catch(() => {})}>
                         Override for this story
                       </button>
                     </>
@@ -262,7 +318,7 @@ function Value({ field, value, onSave }: { field: string; value: string; onSave:
   );
 }
 
-function LinkBar({ c, onDetach }: { c: Character; onDetach: (reason: string) => Promise<void> }) {
+function LinkBar({ c, state, onDetach }: { c: Character; state: Resolved["state"]; onDetach: (reason: string) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
@@ -288,9 +344,13 @@ function LinkBar({ c, onDetach }: { c: Character; onDetach: (reason: string) => 
 
   return (
     <>
-      <div className={c.detached ? "linkbar detached" : "linkbar"}>
+      <div className={c.detached ? "linkbar detached" : state === "missing" ? "linkbar missing" : "linkbar"}>
         <ChainIcon />
-        {c.detached ? (
+        {state === "missing" && !c.detached ? (
+          <span>
+            Linked to <b>{name}</b>, which isn't in the library anymore. This character keeps their own details.
+          </span>
+        ) : c.detached ? (
           <span>
             <b>One-off for this story.</b> Detached from <em>{name}</em>; library changes no longer reach this character.
             {c.detachNote && <span className="why"> Why: {c.detachNote}</span>}
