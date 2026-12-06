@@ -1,0 +1,29 @@
+name: privacy-scan
+
+# Backstop for the local git hooks. Scans every commit reachable in the repo.
+# Output is limited to file:line and rule id; matched text is never printed,
+# because Actions logs on a public repository are public.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Scan full history
+        env:
+          SKALDLEAF_SCAN_KEY: ${{ secrets.SKALDLEAF_SCAN_KEY }}
+          # Pushes to this repo must run the private-term check; fork PRs have no key and run generic checks.
+          SKALDLEAF_REQUIRE_TERMS: ${{ github.event_name == 'push' && '1' || '0' }}
+        run: node scripts/privacy-scan.mjs --history --ci

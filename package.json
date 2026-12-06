@@ -1,0 +1,14 @@
+{
+  "name": "skaldleaf",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A local narrative world-building studio: develop screenplays, books, and game stories from a Markdown vault.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
+    "privacy:scan": "node scripts/privacy-scan.mjs --tree",
+    "privacy:history": "node scripts/privacy-scan.mjs --history",
+    "privacy:digests": "node scripts/privacy-scan.mjs --build-digests"
+  }
+}

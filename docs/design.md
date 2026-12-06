@@ -1,0 +1,141 @@
+# Skaldleaf design
+
+> **Status: draft, awaiting approval.** Nothing below is built yet except the prototype (`prototype/index.html`). Once this design is approved it becomes an implementation plan, and the app scaffold follows.
+
+## 1. Purpose
+
+Skaldleaf is a local narrative world-building engine. It turns story ideas into drafts ready for submission, and it follows each format's industry-standard process:
+
+- **First:** screenplays (feature film, TV pilot, short).
+- **Next:** books (novel, novella, nonfiction proposal) and game narratives (narrative design document, branching script).
+
+Stories in different formats can share roots. A film and a novel might share characters, places, events, and lore. A shared root stays shared; each story still develops with its own format's tools.
+
+**Success:** ideas move steadily through a real pipeline and come out as marketable drafts, while the world beneath them keeps growing.
+
+## 2. Users
+
+The primary user is a writer who has many story ideas scattered across a personal Markdown vault and who is new to the industry processes for screenwriting, publishing, or games. They work at a desk in focused sessions.
+
+What they need:
+- Structure that teaches the process: what to do next, why, and what "done" looks like.
+- One place for both the page and the world beneath it.
+- Ownership: plain files, local, and private.
+
+## 3. Principles
+
+1. **Draft-ready output wins.** Every feature should move an idea closer to a marketable draft.
+2. **Respect each format's craft.** Use each format's standard documents, file formats, and pipeline instead of one generic flow.
+3. **The world beneath is first-class.** Motive, backstory, and "why this scene matters" sit next to the page, never hidden.
+4. **Shared roots, flexible branches.** Linking, overriding, and detaching let stories share a world without being locked into it.
+5. **The vault is home.** Data is plain files the user owns, provenance is always clear, and fiction stays separate from real-life notes.
+
+## 4. Core concepts
+
+| Concept | What it is |
+| --- | --- |
+| **Story (project)** | One work in one format, with a pipeline stage, sections, and a draft. |
+| **Format** | Film & TV, Book, or Game. The format sets the pipeline, the templates, and the draft tool. |
+| **Library object** | A reusable character, plot device, scene, or dialogue snippet, with its persona, backstory, qualities, and style. |
+| **Instance** | A library object used in a story. It's in one of three states:<br>• **linked:** follows the original<br>• **overridden:** linked, with some details changed for this story<br>• **detached:** a frozen one-off, with a required note explaining why |
+| **Universe** | A canon shared across stories: characters, places, events, and rules. Each canon entry records which stories it appears in and how it's used in each. |
+| **Layer** | Every character and scene has a *page* layer (what the audience sees) and a *beneath* layer (what is never stated). |
+| **Project note** | A meta note for the whole project or pinned to one item, such as a character, scene, or decision. |
+| **Version** | A named snapshot of a draft, with what changed and why. |
+
+## 5. Pipelines
+
+Each format has eight stages. Every stage has tasks, and each task has a *why*, a *how*, and a definition of *done*.
+
+| # | Film & TV | Book | Game |
+| --- | --- | --- | --- |
+| 1 | Story foundation | Premise | Concept |
+| 2 | Characters & theme | Characters & world | World & characters |
+| 3 | Structure & treatment | Outline | Narrative design doc |
+| 4 | First draft | Manuscript draft | Branching script |
+| 5 | Feedback & rewrites | Revision & beta readers | Playtest & revise |
+| 6 | Protect your work | Edit & proofread | Polish |
+| 7 | Pitch package | Query package | Pitch deck |
+| 8 | Send it out | Agent submissions | Publisher pitch |
+
+A submissions tracker records where each draft went, when, the response, and the follow-up date.
+
+## 6. Storage
+
+Everything lives in one configurable folder inside the user's vault (default `Skaldleaf/`):
+
+```
+Skaldleaf/
+  Stories/<Story>/
+    <Story>.md              overview, logline, synopsis, stage, format (frontmatter)
+    Bible.md
+    Characters/<Name>.md    page + beneath sections; instance link in frontmatter
+    Scenes/<NN Scene>.md
+    Draft/<Story>.fountain
+    Versions/<date> <label>.fountain
+    Notes.md
+  Library/{Characters,Devices,Scenes,Dialogue}/<Name>.md
+  Universes/<Universe>/<Entry>.md
+```
+
+- **Frontmatter carries the structure.** For example: `skaldleaf: character`, `instance_of: "[[Library/Characters/X]]"`, `overrides: [age]`, `detached: 2026-01-01`, `detach_note: "..."`.
+- **Wikilinks connect the files**, so the whole world appears in Obsidian's graph.
+- **Importing an existing idea note** creates a story that *links* to the original. The original isn't moved or rewritten.
+- **Generated or suggested text is marked** with a provenance tag, so the user's own words are never mixed with suggestions.
+
+## 7. Architecture
+
+- **Shell.** A Tauri 2 native macOS app, with a small bundle and system WebView.
+- **UI.** React, TypeScript, and Vite. Views:
+  - Gallery
+  - Project, with a sub-navigation named after the project
+  - Library
+  - Universes
+  - Guide
+- **File layer.** Rust commands scoped to the chosen vault folder: read, write, watch, rename with link updates, and atomic writes.
+- **Parsing.**
+  - Markdown and frontmatter in TypeScript.
+  - Fountain parsed for the live preview and for scene ↔ card mapping.
+  - Export to PDF in industry layout (Courier 12pt, standard margins).
+  - Export to Final Draft (FDX) later.
+- **State.** The file system is the source of truth. An in-memory index is rebuilt at launch and kept current by the file watcher.
+- **Network.** None by default, and no telemetry. Any future AI assistance is opt-in, and every suggestion is tagged.
+
+## 8. Visual direction: "The Story Atlas"
+
+- **Territories.** Stories are territories on a survey map, each tinted by format: rose for film and TV, ochre for books, green for games.
+- **Progress is a surveyed route.** Each stage is a stake; finishing one plants the next.
+- **"Beneath the surface" is a geological cross-section** under the page layer.
+- **Shared canon draws roads** between territories on the Universe map.
+- **Type.** Newsreader for the story voice, Barlow Semi Condensed for the interface, and Courier Prime for screenplay pages only.
+- **Motion.**
+  - One load moment: the surveyor's pen draws the routes.
+  - A view morph from card to project.
+  - Earned moments: a stage surveyed, a link severed.
+  - Calm mode and reduced motion remove everything that isn't essential.
+
+The prototype demonstrates all of this with invented sample stories.
+
+## 9. Roadmap
+
+1. **Foundation.**
+   - Tauri scaffold and vault picker.
+   - The storage layout above.
+   - Gallery and project shell.
+   - Import from existing notes.
+2. **Screenplay pipeline.**
+   - Stages and tasks.
+   - Characters with page and beneath layers.
+   - Scene cards.
+   - Fountain editor with preview.
+   - Versions and submissions.
+3. **Library and instancing:** linked, overridden, and detached instances, with notes.
+4. **Universes:** the canon map and cross-story links.
+5. **Books and games:** manuscript tooling, a narrative design doc, and branching scripts.
+6. **Export:** PDF, FDX, query package, and pitch deck.
+
+## 10. Open questions
+
+- Book tooling: which manuscript format (Markdown chapters → DOCX standard manuscript format?).
+- Game tooling: which branching format (Ink, Yarn Spinner, or Twine)?
+- Whether to ship a packaged pipeline guide, or keep the guidance in editable notes.

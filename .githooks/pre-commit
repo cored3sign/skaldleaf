@@ -1,0 +1,4 @@
+#!/bin/sh
+# Skaldleaf privacy guard (pre-commit). Fails closed: no node, no commit/push.
+command -v node >/dev/null 2>&1 || { echo "privacy-scan: Node.js is required for the privacy check." >&2; exit 1; }
+exec node "$(git rev-parse --show-toplevel)/scripts/privacy-scan.mjs" --staged

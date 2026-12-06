@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skaldleaf · prototype (sample data)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Courier+Prime:wght@400;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
+<!--
+  Skaldleaf interactive prototype. ALL stories, characters, and lines below are
+  invented sample data written for this repository.
+
+  SYSTEM
+  Type: Newsreader (story voice: titles, place names in italic like an atlas) +
+        Barlow Semi Condensed (interface, labels) + Courier Prime (screenplay pages only).
+        Scale: 13 / 15 / 17 / 21 / 28 / 44 / 64.
+  Color: survey paper ground, deep chart ink, format tints (rose film & TV, ochre books,
+         green games), route red for progress. Night chart theme inverts to a dark sea.
+  Signature: stories are territories; progress is a surveyed route; "beneath the surface"
+             is a geological cross-section; shared canon draws roads between territories.
+  Motion: one load moment (routes drawn by the surveyor's pen), view morph between a card
+          and its project, earned moments (stage surveyed, link severed). Calm mode / reduced
+          motion removes everything nonessential.
+-->
+<style>
+:root{
+  --paper:#f4f6f5; --card:#ffffff; --ink:#1b2b34; --ink2:#4a5c66; --ink3:#71838c;
+  --rule:#d3dbde; --sea:#9cc3d5; --sea-d:#2e6a86;
+  --film:#e9b8b0; --film-d:#b9675b; --book:#e6c873; --book-d:#a8821f; --game:#a9c99a; --game-d:#4f7d40;
+  --route:#c2412d; --route-soft:#f3d6cf;
+  --strata1:#1e2c34; --strata2:#26363f; --strata3:#30434d; --strata-ink:#e6eef1; --strata-ink2:#a9bcc4;
+  --shadow:0 1px 2px rgba(27,43,52,.08),0 8px 24px -12px rgba(27,43,52,.28);
+  --ui:"Barlow Semi Condensed",system-ui,sans-serif; --story:"Newsreader",Georgia,serif; --page:"Courier Prime","Courier New",monospace;
+  --ease-out:cubic-bezier(.16,1,.3,1); --ease-spring:cubic-bezier(.34,1.56,.64,1);
+}
+[data-theme="night"]{
+  --paper:#0f1d26; --card:#152836; --ink:#e7eef1; --ink2:#a6b9c2; --ink3:#7d929c;
+  --rule:#284152; --sea:#1f3d52; --sea-d:#7fb3cb;
+  --film:#7a4c47; --film-d:#e8a497; --book:#76632c; --book-d:#e8c867; --game:#3f5d38; --game-d:#a6d494;
+  --route:#ff7f5f; --route-soft:#4a2a25;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px -12px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+html{font-size:16px;scrollbar-color:var(--ink3) transparent}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased;transition:background-color .5s,color .5s}
+::selection{background:var(--route-soft);color:var(--ink)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2.5px solid var(--sea-d);outline-offset:2px;border-radius:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- top bar ---------- */
+.bar{position:sticky;top:0;z-index:20;height:62px;display:flex;align-items:center;gap:34px;padding:0 32px;background:#1b2b34;color:#eef3f4}
+[data-theme="night"] .bar{background:#081219}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--story);font-style:italic;font-size:23px;background:none;border:0;color:inherit;padding:0}
+.logo svg{width:30px;height:30px}
+.compass .needle{transform-origin:15px 15px;transition:transform .9s var(--ease-spring)}
+.logo:hover .needle{transform:rotate(200deg)}
+.nav{display:flex;gap:4px}
+.nav button{background:none;border:0;padding:8px 14px;border-radius:4px;font-weight:600;color:#b4c4ca;font-size:16px}
+.nav button:hover{color:#fff}
+.nav button[aria-current="page"]{background:#2c4350;color:#fff}
+.vault{margin-left:auto;font-size:14px;color:#9fb3ba;display:flex;align-items:center;gap:8px}
+.vault i{width:8px;height:8px;border-radius:50%;background:#7fc28e;box-shadow:0 0 0 0 rgba(127,194,142,.6);animation:beacon 2.8s ease-out 1.2s 3}
+@keyframes beacon{to{box-shadow:0 0 0 9px rgba(127,194,142,0)}}
+.proto{font-size:12px;border:1px solid #4d6470;border-radius:3px;padding:1px 6px;color:#c8d6db}
+
+main{min-height:calc(100vh - 62px)}
+.wrap{max-width:1360px;margin:0 auto;padding:30px 32px 80px}
+
+/* ---------- gallery ---------- */
+.ghead{display:flex;align-items:flex-end;gap:24px;margin-bottom:18px}
+h1{font-family:var(--story);font-weight:400;font-size:44px;line-height:1;letter-spacing:-.01em;margin:0}
+.ghead p{margin:0;color:var(--ink2);font-size:17px;max-width:54ch;padding-bottom:3px;text-wrap:pretty}
+.btn{border:1px solid var(--ink);background:transparent;border-radius:5px;padding:9px 16px;font-weight:600;font-size:15px;transition:background-color .2s,transform .15s}
+.btn:hover{background:rgba(127,140,150,.12)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--route);border-color:var(--route);color:#fff}
+.btn.primary:hover{filter:brightness(1.07);background:var(--route)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.ghead .btn{margin-left:auto}
+.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:26px}
+.chip{border:1px solid var(--rule);background:var(--card);border-radius:20px;padding:5px 14px;font-weight:500;font-size:15px;color:var(--ink2);transition:background-color .2s,color .2s,border-color .2s}
+.chip:hover{border-color:var(--ink3)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px;vertical-align:-1px}
+.filters .sep{width:1px;height:22px;background:var(--rule);margin:0 6px}
+.filters .sort{margin-left:auto;color:var(--ink3);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:24px}
+.t{position:relative;text-align:left;background:var(--card);border:1px solid var(--rule);border-radius:7px;overflow:hidden;display:flex;flex-direction:column;padding:0;min-height:268px;box-shadow:0 0 0 rgba(0,0,0,0);transition:transform .35s var(--ease-out),box-shadow .35s var(--ease-out),border-color .2s}
+.t:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:var(--ink3)}
+.plate{position:relative;height:104px;background:var(--tint);overflow:hidden}
+.plate svg.contours{position:absolute;inset:-10px -20px;width:calc(100% + 40px);height:calc(100% + 20px);transition:transform 1.6s var(--ease-out)}
+.t:hover .plate svg.contours{transform:translate(-14px,3px) scale(1.04)}
+.plate .ref{position:absolute;top:10px;left:12px;font-weight:700;font-size:13px;letter-spacing:.16em;color:rgba(27,43,52,.68)}
+[data-theme="night"] .plate .ref{color:rgba(231,238,241,.75)}
+.plate .fmt{position:absolute;top:9px;right:10px;font-size:13px;font-weight:600;background:rgba(255,255,255,.78);color:#1b2b34;border-radius:3px;padding:1px 8px}
+.tbody{padding:13px 16px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.t h2{font-family:var(--story);font-weight:600;font-size:23px;line-height:1.1;margin:0}
+.t p{margin:0;font-family:var(--story);font-size:15.5px;color:var(--ink2);line-height:1.38;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.route{margin-top:auto;width:100%;height:22px;overflow:visible}
+.route .base{stroke:var(--rule);stroke-width:2}
+.route .prog{stroke:var(--route);stroke-width:2.5;stroke-linecap:round}
+.route .stop{fill:var(--card);stroke:var(--ink3);stroke-width:1.5}
+.route .stop.done{fill:var(--route);stroke:var(--route)}
+.route .stop.now{fill:var(--card);stroke:var(--route);stroke-width:3}
+.stage{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink2)}
+.stage span:last-child{flex:none}
+.stage b{color:var(--ink);font-weight:600}
+.newcard{border:1.5px dashed var(--ink3);background:transparent;align-items:center;justify-content:center;gap:6px;color:var(--ink2);font-size:18px;font-weight:600}
+.newcard em{font-family:var(--story);font-weight:400;font-size:15px}
+.newcard svg{width:44px;height:44px;margin-bottom:6px}
+
+/* ---------- project ---------- */
+.phead{position:relative;min-height:224px;background:var(--tint);overflow:hidden;color:#1b2b34}
+[data-theme="night"] .phead{color:#e7eef1}
+.phead svg.contours{position:absolute;inset:0;width:100%;height:100%}
+.phead .in{position:relative;max-width:1360px;margin:0 auto;padding:18px 32px 0;min-height:224px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto 1fr;row-gap:6px}
+.back{justify-self:start;background:rgba(255,255,255,.7);color:#1b2b34;border:0;border-radius:4px;padding:5px 11px;font-weight:600;font-size:14px}
+.back:hover{background:#fff}
+.phead .ref{font-weight:700;letter-spacing:.16em;font-size:14px;opacity:.7;justify-self:end}
+.phead h1{font-size:clamp(40px,5vw,64px);line-height:1.02;font-style:italic;margin-top:8px;grid-column:1/-1;text-wrap:balance}
+.phead .meta{grid-column:1/-1;align-self:end;display:flex;gap:18px;align-items:center;padding-bottom:14px;font-size:15px;font-weight:500}
+.routewrap{flex:1;min-width:0;max-width:760px;container-type:inline-size}
+.bigroute{display:block;width:100%;height:auto;overflow:visible}
+.rlabels{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0 4px}
+.rlabels li{text-align:center;font-size:12px;line-height:1.2;opacity:.75;overflow-wrap:anywhere;hyphens:auto;padding:0 2px}
+.rlabels li.now{font-weight:700;opacity:1}
+@container (max-width:520px){.rlabels li{visibility:hidden}.rlabels li.now{visibility:visible;white-space:nowrap;overflow:visible}}
+.bigroute .base{stroke:rgba(27,43,52,.28);stroke-width:2}
+[data-theme="night"] .bigroute .base{stroke:rgba(231,238,241,.3)}
+.bigroute .prog{stroke:var(--route);stroke-width:3;stroke-linecap:round}
+.bigroute .stop{fill:#fff;stroke:rgba(27,43,52,.55);stroke-width:1.5}
+.bigroute .stop.done{fill:var(--route);stroke:var(--route)}
+.bigroute .stop.now{fill:#fff;stroke:var(--route);stroke-width:3.5}
+.survey{background:#1b2b34;color:#fff;border:0;border-radius:5px;padding:8px 14px;font-weight:600;font-size:14px;white-space:nowrap}
+[data-theme="night"] .survey{background:#e7eef1;color:#0f1d26}
+.survey:hover{filter:brightness(1.15)}
+
+.pbody{max-width:1360px;margin:0 auto;padding:24px 32px 80px;display:grid;grid-template-columns:210px minmax(0,1fr) 290px;gap:28px;align-items:start}
+.pbody.wide{grid-template-columns:210px minmax(0,1fr)}
+.subnav{position:sticky;top:86px}
+.subnav .pname{font-family:var(--story);font-style:italic;font-size:22px;margin:0 0 2px 10px}
+.subnav .pfmt{font-size:13px;color:var(--ink3);margin:0 0 14px 10px}
+.subnav ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.subnav button{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:1px solid transparent;border-radius:5px;padding:7px 10px;font-size:15.5px;color:var(--ink2);text-align:left}
+.subnav button:hover{color:var(--ink);background:rgba(127,140,150,.1)}
+.subnav button[aria-current="true"]{background:var(--card);border-color:var(--rule);color:var(--ink);font-weight:600}
+.subnav small{color:var(--ink3);font-weight:500}
+.subnav .grp{font-size:13px;color:var(--ink3);margin:16px 0 4px 10px}
+
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:22px 26px}
+.panel h2{font-family:var(--story);font-weight:600;font-size:28px;margin:0 0 4px}
+.panel .sub{color:var(--ink2);margin:0 0 18px}
+.lbl{font-size:13px;font-weight:700;color:var(--ink3);margin:18px 0 6px;letter-spacing:.02em}
+.logline{font-family:var(--story);font-size:21px;line-height:1.45;margin:0;max-width:62ch;text-wrap:pretty}
+.landmarks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px}
+.landmarks li{display:flex;gap:10px;align-items:baseline;font-size:16px;padding:7px 0;border-bottom:1px solid var(--rule)}
+.landmarks svg{flex:none;width:14px;height:14px;transform:translateY(2px)}
+.empty{border:1.5px dashed var(--rule);border-radius:8px;padding:34px;text-align:center;color:var(--ink2)}
+.empty h3{font-family:var(--story);font-weight:400;font-size:24px;margin:0 0 6px;color:var(--ink)}
+
+/* characters */
+.chars{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px}
+.clist{list-style:none;margin:0;padding:0;display:grid;gap:4px;align-content:start}
+.clist button{width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:6px;padding:9px 11px;display:flex;flex-direction:column;gap:1px}
+.clist button:hover{background:rgba(127,140,150,.1)}
+.clist button[aria-current="true"]{background:var(--paper);border-color:var(--rule)}
+.clist b{font-family:var(--story);font-size:17px;font-weight:600}
+.clist span{font-size:13px;color:var(--ink3);display:flex;gap:6px;align-items:center}
+.cname{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.cname h2{margin:0}
+.linkbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid var(--rule);background:var(--paper);border-radius:7px;padding:9px 12px;font-size:15px;margin:12px 0 16px;transition:background-color .5s,border-color .5s}
+.linkbar.detached{background:var(--route-soft);border-color:var(--route)}
+.chain{width:30px;height:22px;flex:none}
+.chain .half{transition:transform .6s var(--ease-spring),opacity .6s}
+.detached .chain .l{transform:translate(-5px,3px) rotate(-24deg)}
+.detached .chain .r{transform:translate(5px,-3px) rotate(24deg)}
+.linkbar .sp{flex:1}
+.linkbar .open{background:none;border:0;text-decoration:underline;text-underline-offset:3px;color:var(--ink2);font-size:14px}
+.detach-btn{border:1px solid var(--route);color:var(--route);background:transparent;border-radius:5px;padding:5px 11px;font-weight:600;font-size:14px;margin-left:14px}
+.detach-btn:hover{background:var(--route-soft)}
+.drawer{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease-out)}
+.drawer.open{grid-template-rows:1fr}
+.drawer > div{overflow:hidden}
+.drawer .in{border:1px solid var(--route);border-radius:7px;padding:14px 16px;margin-bottom:16px;background:var(--card)}
+.drawer p{margin:0 0 8px;color:var(--ink2);max-width:66ch}
+.drawer textarea{width:100%;min-height:62px;border:1px solid var(--rule);border-radius:5px;padding:8px 10px;background:var(--paper);resize:vertical}
+.drawer .row{display:flex;gap:10px;justify-content:flex-end;margin-top:10px}
+
+.seg{display:inline-grid;grid-template-columns:1fr 1fr;position:relative;border:1px solid var(--rule);border-radius:7px;padding:3px;background:var(--paper)}
+.seg button{position:relative;z-index:1;background:none;border:0;padding:6px 16px;font-weight:600;font-size:14.5px;color:var(--ink2);transition:color .35s}
+.seg button[aria-pressed="true"]{color:#fff}
+.seg .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:5px;background:var(--ink);transition:transform .5s var(--ease-spring),background-color .4s}
+.seg.beneath .thumb{transform:translateX(100%);background:var(--strata2)}
+[data-theme="night"] .seg button[aria-pressed="true"]{color:#0f1d26}
+[data-theme="night"] .seg.beneath button[aria-pressed="true"]{color:#fff}
+[data-theme="night"] .seg.beneath .thumb{background:#3b5563}
+
+.layers{position:relative;display:grid;margin-top:14px;border-radius:8px;overflow:hidden;min-height:300px}
+.layers > *{grid-area:1/1}
+.surface{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:6px 18px 12px;clip-path:inset(0 0 0 0 round 8px);transition:clip-path .8s var(--ease-out);z-index:2}
+.layers.beneath .surface{clip-path:inset(0 0 100% 0 round 8px)}
+.strata{position:relative;border-radius:8px;padding:6px 18px 12px;color:var(--strata-ink);background:linear-gradient(180deg,var(--strata1) 0 34%,var(--strata2) 34% 68%,var(--strata3) 68%);overflow:hidden}
+.strata svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.strata svg path{fill:none;stroke:#9cc3d5;stroke-opacity:.22;stroke-width:1.2}
+.strata .rows{position:relative}
+.frow{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:16px;align-items:baseline}
+.strata .frow{border-bottom-color:rgba(255,255,255,.12)}
+.frow:last-child{border-bottom:0}
+.frow .k{color:var(--ink3);font-size:14.5px;font-weight:600}
+.strata .k{color:var(--strata-ink2)}
+.frow .v{font-family:var(--story);font-size:17px;line-height:1.4}
+.frow .v.blank{color:var(--ink3);font-style:italic}
+.strata .v.blank{color:var(--strata-ink2)}
+.ovr{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.badge{font-family:var(--ui);font-size:12.5px;font-weight:600;border-radius:3px;padding:1px 7px;background:var(--book);color:#1b2b34}
+.badge.lib{background:var(--paper);color:var(--ink2);border:1px solid var(--rule)}
+.linkish{background:none;border:0;padding:0;font-size:13.5px;color:var(--sea-d);text-decoration:underline;text-underline-offset:3px}
+.swap{display:inline-block;animation:swap .5s var(--ease-out)}
+@keyframes swap{from{opacity:0;transform:translateY(6px);filter:blur(3px)}}
+.layerhint{font-size:13.5px;color:var(--ink3);margin-left:12px}
+
+/* notes rail */
+.rail{position:sticky;top:86px}
+.rail h3{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline}
+.rail h3 small{color:var(--ink3);font-weight:500}
+.notes{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:9px}
+.note{background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:9px 12px;font-size:14.5px;line-height:1.4;position:relative;overflow:hidden}
+.note .where{display:block;font-size:12.5px;font-weight:700;color:var(--route);margin-bottom:2px}
+.note.fresh::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,var(--route-soft) 50%,transparent 70%);animation:sweep 1.4s var(--ease-out) forwards;mix-blend-mode:multiply}
+[data-theme="night"] .note.fresh::after{mix-blend-mode:screen}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.addnote{display:flex;gap:6px}
+.addnote input{flex:1;min-width:0;border:1px solid var(--rule);border-radius:5px;padding:7px 9px;background:var(--card);font-size:14px}
+
+/* draft */
+.draft{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.editor{display:flex;flex-direction:column;gap:8px}
+.editor textarea{width:100%;min-height:560px;border:1px solid var(--rule);border-radius:8px;padding:16px 18px;background:var(--card);font-family:var(--page);font-size:14.5px;line-height:1.55;resize:vertical;caret-color:var(--route);tab-size:4}
+.dtools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--ink2)}
+.budget{display:flex;align-items:center;gap:10px;flex:1;min-width:220px}
+.budget .track{flex:1;height:8px;border-radius:4px;background:var(--rule);overflow:hidden}
+.budget .fill{height:100%;width:100%;background:var(--route);transform-origin:left;transition:transform .5s var(--ease-out)}
+.versions{display:flex;gap:6px}
+.vchip{font-size:12.5px;font-weight:700;border:1.5px solid var(--route);color:var(--route);border-radius:3px;padding:1px 6px;transform:rotate(-3deg)}
+.vchip.stamp{animation:stamp .55s var(--ease-spring)}
+@keyframes stamp{from{transform:rotate(-14deg) scale(2.2);opacity:0}}
+.preview{background:#d9dfe2;border-radius:8px;padding:22px;max-height:640px;overflow:auto}
+[data-theme="night"] .preview{background:#0b161d}
+.sheet{background:#fff;color:#111;max-width:520px;margin:0 auto;padding:44px 48px;font-family:var(--page);font-size:13.5px;line-height:1.3;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.sheet .scene{border-radius:3px;transition:background-color .4s,box-shadow .4s;padding:2px 6px;margin:0 -6px}
+.sheet .scene.on{background:#fff4cf;box-shadow:0 0 0 2px #efcd78}
+.sheet .slug{font-weight:700;margin:14px 0 10px}
+.sheet .act{margin:0 0 10px}
+.sheet .chr{margin:12px 0 0 38%}
+.sheet .par{margin:0 0 0 30%}
+.sheet .dlg{margin:0 16% 10px 22%}
+.sheet .trn{text-align:right;margin:10px 0}
+.scard{margin-top:16px;background:var(--card);border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.scard header{background:var(--film);padding:8px 14px;font-family:var(--page);font-weight:700;font-size:13px;color:#1b2b34}
+[data-theme="night"] .scard header{color:#f1e6e3}
+.scard .b{padding:4px 14px 10px}
+.scard .frow{grid-template-columns:120px 1fr}
+.scard .beneathrow{background:linear-gradient(90deg,var(--strata1),var(--strata2));color:var(--strata-ink);margin:6px -14px;padding:10px 14px;border:0}
+.scard .beneathrow .k{color:var(--strata-ink2)}
+
+/* universe */
+.uni{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start}
+.mapbox{position:relative;background:var(--card);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.mapbox svg{display:block;width:100%;height:auto}
+.mapbox .sea{fill:var(--sea)}
+.mapbox .wave{fill:none;stroke:#fff;stroke-opacity:.35;stroke-width:1.2}
+[data-theme="night"] .mapbox .wave{stroke-opacity:.12}
+.terr path.land{stroke:rgba(27,43,52,.35);stroke-width:1.2}
+.terr text{font-family:var(--story);font-style:italic;font-size:22px;fill:#1b2b34}
+[data-theme="night"] .terr text{fill:#e7eef1}
+.terr .fmtlbl{font-family:var(--ui);font-style:normal;font-size:12px;font-weight:600;letter-spacing:.12em;opacity:.7}
+.road{fill:none;stroke:var(--route);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:1 7;transition:opacity .3s,stroke-width .3s}
+.road.drawn{stroke-dasharray:none}
+.traveler{fill:var(--route)}
+.mk{cursor:pointer}
+.mk .halo{fill:var(--route);opacity:0;transition:opacity .3s}
+.mk:hover .halo,.mk.sel .halo{opacity:.18}
+.mk text{font-family:var(--ui);font-weight:600;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.mapbox.focus .road:not(.hot){opacity:.15}
+.mapbox.focus .mk:not(.hot):not(.sel){opacity:.35}
+.mapbox.focus .road.hot{stroke-width:3.4}
+.legend{display:flex;gap:16px;flex-wrap:wrap;padding:10px 16px;font-size:13.5px;color:var(--ink2);border-top:1px solid var(--rule)}
+.legend svg{width:14px;height:14px;vertical-align:-2px;margin-right:5px}
+.whatif{position:absolute;top:12px;left:14px;background:rgba(255,255,255,.85);color:#1b2b34;border-radius:4px;padding:4px 10px;font-size:13px;font-weight:600}
+.uside .panel{padding:18px 20px}
+.uside h2{font-size:24px}
+.appears{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.appears li{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--rule);border-radius:6px;padding:7px 10px;font-size:14.5px}
+.appears li em{font-family:var(--story)}
+.appears li span{color:var(--ink3);font-size:13px}
+.lore{margin-top:12px;border-radius:7px;padding:12px 14px;background:linear-gradient(180deg,var(--strata1),var(--strata2));color:var(--strata-ink);font-family:var(--story);font-size:16px;line-height:1.45}
+.lore b{display:block;font-family:var(--ui);font-size:12.5px;color:#efcd78;margin-bottom:4px}
+
+/* library */
+.libgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+.libcol h2{font-family:var(--story);font-weight:400;font-size:24px;margin:0 0 10px}
+.lobj{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:13px 14px;margin-bottom:10px;transition:transform .3s var(--ease-out),box-shadow .3s}
+.lobj:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.lobj b{font-family:var(--story);font-size:18px;display:block}
+.lobj p{margin:4px 0 8px;color:var(--ink2);font-size:14.5px;line-height:1.4}
+.lobj .foot{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--ink3)}
+.sample{font-size:12px;font-weight:700;color:var(--ink3);border:1px solid var(--rule);border-radius:3px;padding:0 5px;margin-left:6px;vertical-align:2px}
+
+/* toast + tweaks */
+.toast{position:fixed;left:50%;bottom:26px;z-index:40;transform:translate(-50%,140%);background:#1b2b34;color:#fff;border-radius:8px;padding:11px 18px;font-weight:600;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);display:flex;gap:10px;align-items:center;transition:transform .5s var(--ease-spring)}
+.toast.show{transform:translate(-50%,0)}
+.toast svg{width:18px;height:18px}
+.tweaks{position:fixed;right:18px;bottom:18px;z-index:30}
+.tweaks > button{background:var(--card);border:1px solid var(--rule);border-radius:20px;padding:7px 14px;font-weight:600;box-shadow:var(--shadow)}
+.tweaks .box{position:absolute;right:0;bottom:46px;width:240px;background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:14px;box-shadow:var(--shadow);display:none}
+.tweaks.open .box{display:block;animation:pop .3s var(--ease-out)}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.tweaks .tl{font-size:13px;font-weight:700;color:var(--ink3);margin:0 0 6px}
+.tweaks .opts{display:flex;gap:6px;margin-bottom:12px}
+.tweaks .opts button{flex:1;border:1px solid var(--rule);background:var(--paper);border-radius:6px;padding:6px;font-size:14px;font-weight:600;color:var(--ink2)}
+.tweaks .opts button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink)}
+
+::view-transition-group(story-plate){animation-duration:.6s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
+
+[data-motion="calm"] *,[data-motion="calm"] *::before,[data-motion="calm"] *::after{animation:none!important;transition-duration:.01ms!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+@media (max-width:1100px){.pbody{grid-template-columns:1fr}.subnav,.rail{position:static}.chars,.draft,.uni{grid-template-columns:1fr}.libgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body data-theme="day" data-motion="full">
+<header class="bar">
+  <button class="logo" data-go="gallery" aria-label="Skaldleaf, home">
+    <svg class="compass" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="#9cc3d5" stroke-width="1.4"/><g class="needle"><path d="M15 4 L18 15 L15 26 L12 15Z" fill="#c2412d"/><path d="M15 15 L18 15 L15 26 L12 15Z" fill="#eef3f4"/></g></svg>
+    Skaldleaf
+  </button>
+  <nav class="nav" aria-label="Main">
+    <button data-go="gallery">Stories</button>
+    <button data-go="library">Library</button>
+    <button data-go="universe">Universes</button>
+    <button data-go="guide">Guide</button>
+  </nav>
+  <span class="vault"><i></i>Vault connected · Skaldleaf/ <span class="proto">Prototype</span></span>
+</header>
+<main id="app" tabindex="-1"></main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="tweaks" id="tweaks">
+  <div class="box" role="group" aria-label="Tweaks">
+    <p class="tl">Atlas</p>
+    <div class="opts"><button data-theme-set="day" aria-pressed="true">Day survey</button><button data-theme-set="night" aria-pressed="false">Night chart</button></div>
+    <p class="tl">Motion</p>
+    <div class="opts" style="margin-bottom:0"><button data-motion-set="full" aria-pressed="true">Full</button><button data-motion-set="calm" aria-pressed="false">Calm</button></div>
+  </div>
+  <button type="button" id="tweakBtn" aria-expanded="false">Tweaks</button>
+</div>
+
+<script>
+"use strict";
+/* ================= DATA ================= */
+const PIPE = {
+  film:["Story foundation","Characters & theme","Structure & treatment","First draft","Feedback & rewrites","Protect your work","Pitch package","Send it out"],
+  book:["Premise","Characters & world","Outline","Manuscript draft","Revision & beta readers","Edit & proofread","Query package","Agent submissions"],
+  game:["Concept","World & characters","Narrative design doc","Branching script","Playtest & revise","Polish","Pitch deck","Publisher pitch"]
+};
+const FMT = {film:{tint:"var(--film)",deep:"var(--film-d)",name:"Film & TV"},book:{tint:"var(--book)",deep:"var(--book-d)",name:"Books"},game:{tint:"var(--game)",deep:"var(--game-d)",name:"Games"}};
+const STORIES = [
+  {id:"ledger",title:"The Lighthouse Ledger",fmt:"film",label:"Feature film",ref:"2C",stage:2,dev:true,log:"When a by-the-book harbor clerk finds a ship logged as arrived hours before it exists, she has one night to decide whether to correct the record or sail out to meet it."},
+  {id:"saltglass",title:"Saltglass",fmt:"film",label:"TV drama",ref:"3A",stage:3,dev:true,log:"Two rival glassblowers in a fading harbor town are forced to share a single furnace for one long winter."},
+  {id:"mapdaughter",title:"The Cartographer’s Daughter",fmt:"book",label:"Novel",ref:"5D",stage:1,log:"A girl inherits an unfinished map that quietly redraws itself whenever someone tells a lie nearby."},
+  {id:"bureau",title:"Night Shift at the Weather Bureau",fmt:"film",label:"TV comedy",ref:"1F",stage:1,log:"The overnight forecasters at a small-town weather office discover their wrong predictions keep coming true."},
+  {id:"lanternfall",title:"Lanternfall",fmt:"game",label:"Narrative adventure",ref:"6E",stage:1,log:"Guide the last lamplighter through a darkened city where every lamp you relight restores someone’s lost memory."},
+  {id:"orchard",title:"The Orchard Accord",fmt:"book",label:"Novel",ref:"4B",stage:1,log:"Three feuding families must share one orchard’s harvest after a flood erases the boundary stones."},
+  {id:"tincrown",title:"Tin Crown",fmt:"film",label:"Feature film",ref:"2E",stage:1,log:"A retired stage magician is crowned king of a seaside carnival and takes the job far too seriously."},
+  {id:"moonnotes",title:"Field Notes from the Moon",fmt:"book",label:"Novella",ref:"5A",stage:1,log:"An astronaut’s private notebook, found decades later, doesn’t match the official mission record."}
+];
+const CHARS = [
+  {id:"wren",name:"Wren Halloway",role:"Protagonist",page:[["Who","Late-30s harbor clerk who checks tide tables for a living"],["In public","Precise, polite, nearly invisible"],["At home","Builds model ships she never launches"],["Wants","One error she can prove isn’t hers"]],
+   beneath:[["Truth she misses","She trusts the record more than her own eyes"],["The models","Every ship on her shelf is a voyage she was too careful to take"],["Wound","A storm warning she signed off on, years ago, that came too late"],["Real control","Acting before the record is complete"]]},
+  {id:"abel",name:"Keeper Abel Strand",role:"Mentor",page:[["Line","“The ledger isn’t wrong. It’s early.”"],["Arc","Grows quieter each night the light runs"]],beneath:[["Backstory",""],["What he wants",""]]},
+  {id:"vell",name:"Inspector Vell",role:"Antagonist (hidden)",linked:true,page:[["Role","Port-authority inspector sent to close the lighthouse"],["Age","__override__"],["Look","Pressed coat, always somehow dry"],["Voice","Turns every question into a form"]],
+   beneath:[["Wants","A clean closure report and a promotion inland"],["Why she matters","She mirrors Wren: another keeper of records, only colder"],["Backstory",""],["The ledger","To her: evidence of negligence. To Wren: an invitation."]]},
+  {id:"dov",name:"Dov",role:"Ferry pilot",page:[["Role","Cheerful, superstitious, owes everyone money"],["Turn","Agrees to take her past the breakwater"]],beneath:[["Backstory",""]]},
+  {id:"crew",name:"The Night Crew",role:"Harbor workers",page:[["Ritual","Card games in the tide office after the last ferry"],["Turn","Start keeping a ledger of their own"]],beneath:[["Truth","They want a mystery more than an answer"]]}
+];
+const SCENEDATA = [
+  {what:"Wren finds an arrival logged for a ship that isn’t in the harbor.",beneath:"She was trained to correct the record, never to question it. This is the first time she hesitates.",detail:"A half-rigged model ship on her desk, sails still folded."},
+  {what:"The keeper won’t explain; she agrees to wait one more night.",beneath:"She says yes to end the argument, not because she believes him. She wants the ledger to settle it.",detail:"The lamp-room clock runs four minutes fast."},
+  {what:"The inspector arrives early and asks for the ledger by name.",beneath:"Someone already knows what’s in it. The audience should feel the room tilt.",detail:"Her shoes are dry though it has rained all day."}
+];
+const DRAFT = `Title: The Lighthouse Ledger
+Credit: Written by
+Author: (your name)
+
+INT. TIDE OFFICE - EARLY MORNING
+
+Rain on the windows. WREN (late 30s) runs a pencil down the harbor ledger and stops.
+
+One line reads: Arrived 04:10, the Perseverance.
+
+She looks out at the empty harbor.
+
+EXT. LIGHTHOUSE GALLERY - NIGHT
+
+Wind. The lamp turns. KEEPER ABEL STRAND (70s) doesn't look up from the glass.
+
+WREN
+There's no ship. There was never a ship.
+
+ABEL
+(beat)
+The ledger isn't wrong. It's early.
+
+INT. TIDE OFFICE - DAY
+
+Dry shoes on a wet floor. INSPECTOR VELL sets down a folder.
+
+INSPECTOR VELL
+I'd like to see the ledger. The one from last night.
+`;
+
+/* ================= STATE ================= */
+const S = {
+  view:"gallery", filter:"all", current:"ledger", tab:"overview", char:"vell",
+  layer:"page", detached:false, override:true, drawer:false, sceneIdx:0, draft:DRAFT, versions:[],
+  sel:"tidewarden", firstGallery:true,
+  notes:[
+    {where:"Inspector Vell · age", text:"Made her younger than the library version so the rivalry with Wren reads as peers.", sample:true},
+    {where:"Scene 2 · Lamp room", text:"Plant the fast clock here. Pay it off when the ship arrives."},
+    {where:"Whole project", text:"Rewrite the logline in my own voice."}
+  ]
+};
+const motionOK = () => document.body.dataset.motion === "full" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const story = () => STORIES.find(s => s.id === S.current);
+const $ = (q, el=document) => el.querySelector(q);
+const $$ = (q, el=document) => [...el.querySelectorAll(q)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ================= SVG HELPERS ================= */
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash(str){ let h = 7; for (const c of str) h = (h * 31 + c.charCodeAt(0)) | 0; return h; }
+function contours(id, w, h, n, deep){
+  const r = rng(hash(id)); let out = "";
+  for (let i = 0; i < n; i++){
+    const y = h * (0.18 + 0.72 * i / (n - 1 || 1)) + (r() - .5) * 10;
+    const a = 6 + r() * 14, b = 6 + r() * 14;
+    out += `<path d="M -20 ${y.toFixed(1)} C ${w*.2} ${(y-a).toFixed(1)}, ${w*.35} ${(y+b).toFixed(1)}, ${w*.5} ${y.toFixed(1)} S ${w*.8} ${(y-a).toFixed(1)}, ${w+20} ${(y+b*.4).toFixed(1)}" fill="none" stroke="${deep}" stroke-opacity="${(0.28 + i*0.05).toFixed(2)}" stroke-width="1.3"/>`;
+  }
+  const lx = w * (.55 + r() * .3), ly = h * (.3 + r() * .4);
+  out += `<path d="M ${lx-40} ${ly} c 10 -18, 50 -22, 66 -4 s 8 26, -16 30 s -58 -6, -50 -26z" fill="${deep}" fill-opacity=".16"/>`;
+  return `<svg class="contours" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${out}</svg>`;
+}
+function routeSVG(stage, total = 8, big = false, fmt = "film"){
+  // Big route: each stop sits at the centre of an equal column, so its HTML label below can wrap inside that column and never collide.
+  const W = big ? 760 : 300, y = big ? 14 : 11;
+  const step = big ? W / total : (W - 16) / (total - 1), pad = big ? step / 2 : 8;
+  const xs = Array.from({length: total}, (_, i) => pad + i * step);
+  const doneTo = xs[stage - 1];
+  let s = `<svg class="${big ? "bigroute" : "route"}" viewBox="0 0 ${W} ${big ? 28 : 22}" aria-hidden="true">`;
+  s += `<line class="base" x1="${xs[0]}" y1="${y}" x2="${xs[total-1]}" y2="${y}"/>`;
+  if (stage > 1) s += `<path class="prog" d="M ${xs[0]} ${y} L ${doneTo} ${y}"/>`;
+  xs.forEach((x, i) => {
+    const cls = i < stage - 1 ? "done" : i === stage - 1 ? "now" : "";
+    s += `<circle class="stop ${cls}" data-i="${i}" cx="${x}" cy="${y}" r="${big ? (cls === "now" ? 7 : 5.5) : (cls === "now" ? 5.5 : 4)}"/>`;
+  });
+  s += `</svg>`;
+  if (!big) return s;
+  const labels = PIPE[fmt].map((n, i) => `<li class="${i < stage - 1 ? "done" : i === stage - 1 ? "now" : ""}">${esc(n)}</li>`).join("");
+  return `<div class="routewrap"><span class="sr">Stage ${stage} of ${total}: ${esc(PIPE[fmt][stage-1])}</span>${s}<ol class="rlabels" aria-hidden="true">${labels}</ol></div>`;
+}
+const ICON = {
+  check:`<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#7fc28e"/><path d="M6 10.5l2.6 2.6L14 7.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  flag:`<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 13V1.5" stroke="var(--route)" stroke-width="1.6"/><path d="M3.5 2h8l-2 3 2 3h-8z" fill="var(--route)"/></svg>`,
+  chain:`<svg class="chain" viewBox="0 0 30 22" aria-hidden="true"><g class="half l"><rect x="2" y="6" width="14" height="10" rx="5" fill="none" stroke="currentColor" stroke-width="2"/></g><g class="half r"><rect x="14" y="6" width="14" height="10" rx="5" fill="none" stroke="currentColor" stroke-width="2"/></g></svg>`,
+  plus:`<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 4"/><path d="M22 14v16M14 22h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`
+};
+
+/* ================= VIEWS ================= */
+function viewGallery(){
+  const list = STORIES.filter(s => S.filter === "all" || (S.filter === "dev" ? s.dev : s.fmt === S.filter));
+  const count = f => STORIES.filter(s => s.fmt === f).length;
+  const chip = (id, label, sw) => `<button class="chip" data-filter="${id}" aria-pressed="${S.filter === id}">${sw ? `<span class="sw" style="background:${sw}"></span>` : ""}${label}</button>`;
+  return `<div class="wrap">
+  <div class="ghead"><h1>Your stories</h1><p>Every story is a territory. Open one to develop it, or visit Universes to see where they connect.</p><button class="btn primary" data-toast="New stories start in stage one. (Not wired in the prototype.)">Start a story</button></div>
+  <div class="filters" role="group" aria-label="Filter stories">
+    ${chip("all", `All ${STORIES.length}`)}${chip("film", `Film &amp; TV ${count("film")}`, "var(--film)")}${chip("book", `Books ${count("book")}`, "var(--book)")}${chip("game", `Games ${count("game")}`, "var(--game)")}
+    <span class="sep"></span>${chip("dev", "In development")}<span class="sort">Sorted by last worked on</span>
+  </div>
+  <div class="grid" id="grid">
+    ${list.map(s => `<button class="t" data-open="${s.id}" data-id="${s.id}" style="--tint:${FMT[s.fmt].tint}" aria-label="Open ${esc(s.title)}">
+      <div class="plate" style="view-transition-name:${S.current === s.id ? "story-plate" : "none"}">${contours(s.id, 320, 104, 5, FMT[s.fmt].deep)}<span class="ref">${s.ref}</span><span class="fmt">${s.label}</span></div>
+      <div class="tbody"><h2>${esc(s.title)}</h2><p>${esc(s.log)}</p>
+        ${routeSVG(s.stage, 8, false, s.fmt)}
+        <div class="stage"><span>Stage ${s.stage} · <b>${PIPE[s.fmt][s.stage-1]}</b></span><span>${s.dev ? (s.id === "ledger" ? "7%" : "2%") : "Imported idea"}</span></div></div>
+    </button>`).join("")}
+    ${S.filter === "game" || S.filter === "all" ? `<button class="t newcard" data-toast="Game projects get their own pipeline: concept, narrative design doc, branching script, publisher pitch.">${ICON.plus}<span>Start a game story</span><em>Branching scripts get their own pipeline.</em></button>` : ""}
+  </div></div>`;
+}
+
+function viewProject(){
+  const s = story();
+  const tabs = [["overview","Overview"],["bible","Story bible"],["characters","Characters",CHARS.length],["plotlines","Plotlines",3],["scenes","Scenes",SCENEDATA.length],["draft","Draft"],["versions","Versions",S.versions.length]];
+  const around = [["notes","Project notes",S.notes.length],["pipeline","Pipeline checklist"],["subs","Submissions"]];
+  const navBtn = ([id,label,n]) => `<li><button data-tab="${id}" aria-current="${S.tab === id}">${label}${n !== undefined ? `<small>${n}</small>` : ""}</button></li>`;
+  const wide = S.tab === "draft";
+  return `<section class="phead" style="--tint:${FMT[s.fmt].tint};view-transition-name:story-plate">
+    ${contours(s.id, 1440, 200, 7, FMT[s.fmt].deep)}
+    <div class="in"><button class="back" data-go="gallery">← All stories</button><span class="ref">${s.ref} · ${s.label.toUpperCase()}</span>
+      <h1>${esc(s.title)}</h1>
+      <div class="meta">${routeSVG(s.stage, 8, true, s.fmt)}<button class="survey" id="survey" ${s.stage >= 8 ? "disabled" : ""}>Mark stage ${s.stage} surveyed</button></div></div>
+  </section>
+  <div class="pbody ${wide ? "wide" : ""}">
+    <nav class="subnav" aria-label="${esc(s.title)} sections"><p class="pname">${esc(s.title)}</p><p class="pfmt">${s.label} · ${FMT[s.fmt].name}</p>
+      <ul>${tabs.map(navBtn).join("")}</ul><p class="grp">Around the story</p><ul>${around.map(navBtn).join("")}</ul></nav>
+    <div class="content" id="content">${tabContent(s)}</div>
+    ${wide ? "" : railHTML()}
+  </div>`;
+}
+
+function tabContent(s){
+  if (s.id !== "ledger" && ["overview","characters","draft"].includes(S.tab)) return `<div class="panel"><div class="empty"><h3>${esc(s.title)} is an imported idea</h3><p>Its original note stays in your vault. In the prototype only The Lighthouse Ledger is filled in.</p></div></div>`;
+  switch (S.tab){
+    case "overview": return `<div class="panel"><h2>Overview</h2><p class="sub">Feature film · Mystery drama with a quiet supernatural edge · Comparable: <em>Local Hero</em> (warmth) meets <em>The Others</em> (dread)</p>
+      <p class="lbl">Logline</p><p class="logline">${esc(s.log)}</p>
+      <p class="lbl">Landmarks (set pieces)</p><ul class="landmarks">${["A ship logged before it exists","Night watches in the lamp room","Card games in the tide office","The inspector’s audit","The breakwater crossing","The ship arrives"].map(x => `<li>${ICON.flag}${x}</li>`).join("")}</ul></div>`;
+    case "characters": return charactersHTML();
+    case "draft": return draftHTML();
+    default: {
+      const names = {bible:"Story bible",plotlines:"Plotlines",scenes:"Scenes",versions:"Versions",notes:"Project notes",pipeline:"Pipeline checklist",subs:"Submissions"};
+      const what = {bible:"Theme, world rules, backstory, and the history of your choices: the story beneath the story.",plotlines:"Threads such as the ledger mystery, the audit, and the storm Wren missed, each with its own beats.",scenes:"Scene cards with what happens on the page and what lies beneath it.",versions:"Saved snapshots of the draft, with what changed and why.",notes:"Every note for this project, wherever it's pinned.",pipeline:"The eight-stage worksheet for this format, with guidance.",subs:"Where the draft has been sent, and what came back."};
+      return `<div class="panel"><div class="empty"><h3>${names[S.tab]}</h3><p>${what[S.tab]}</p><p style="font-size:14px;color:var(--ink3)">Scaffolded, not built in this prototype.</p></div></div>`;
+    }
+  }
+}
+
+function charactersHTML(){
+  const c = CHARS.find(x => x.id === S.char);
+  const isLinked = c.linked && !S.detached;
+  const val = (k, v) => {
+    if (v === "__override__"){
+      if (!isLinked) return `<span class="v">${S.override ? "Early 30s" : "Late 40s"}</span>`;
+      return S.override
+        ? `<span class="v"><span class="ovr"><span class="swap">Early 30s</span><span class="badge">Overridden here</span><span style="font-family:var(--ui);font-size:13.5px;color:var(--ink3)">library says late 40s</span><button class="linkish" id="clearOvr">Clear override</button></span></span>`
+        : `<span class="v"><span class="ovr"><span class="swap">Late 40s</span><span class="badge lib">From library</span><button class="linkish" id="setOvr">Override for this story</button></span></span>`;
+    }
+    return v ? `<span class="v">${esc(v)}</span>` : `<span class="v blank">Not written yet</span>`;
+  };
+  const rows = arr => arr.map(([k,v]) => `<div class="frow"><span class="k">${k}</span>${val(k,v)}</div>`).join("");
+  return `<div class="panel"><div class="chars">
+    <ul class="clist" aria-label="Characters">${CHARS.map(x => `<li><button data-char="${x.id}" aria-current="${x.id === S.char}"><b>${x.name}</b><span>${x.role}${x.linked ? (S.detached ? " · one-off" : " · linked") : ""}</span></button></li>`).join("")}</ul>
+    <div>
+      <div class="cname"><h2>${c.name}</h2><span style="color:var(--ink2)">${c.role}</span></div>
+      ${c.linked ? `<div class="linkbar ${S.detached ? "detached" : ""}" id="linkbar">${ICON.chain}
+        <span>${S.detached ? `<b>One-off for this story.</b> Detached from <em>The Smiling Auditor</em>; library changes no longer reach her.` : `Linked to library character <b>The Smiling Auditor</b><span class="sample">SAMPLE</span> · 1 detail overridden`}</span>
+        <span class="sp"></span>${S.detached ? `<button class="linkish" id="relink">Relink (prototype only)</button>` : `<button class="open" data-go="library">Open original</button><button class="detach-btn" id="detachBtn" aria-expanded="${S.drawer}">Detach for this story…</button>`}</div>
+      <div class="drawer ${S.drawer ? "open" : ""}"><div><div class="in">
+        <p><b>Detach Inspector Vell from the library?</b> She keeps everything she has now, but future changes to <em>The Smiling Auditor</em> won't reach her. Say why, so you'll remember later. The note gets pinned to her in Project notes.</p>
+        <label class="sr" for="why">Reason for detaching</label><textarea id="why" placeholder="e.g. Here her backstory diverges: she grew up in the lighthouse town."></textarea>
+        <div class="row"><button class="btn" id="cancelDetach">Keep linked</button><button class="btn primary" id="confirmDetach" disabled>Detach for this story</button></div>
+      </div></div></div>` : ""}
+      <div class="seg ${S.layer === "beneath" ? "beneath" : ""}" role="group" aria-label="Layer"><span class="thumb"></span><button data-layer="page" aria-pressed="${S.layer === "page"}">On the page</button><button data-layer="beneath" aria-pressed="${S.layer === "beneath"}">Beneath the surface</button></div>
+      <span class="layerhint">${S.layer === "page" ? "What the audience sees" : "Never stated on screen"}</span>
+      <div class="layers ${S.layer === "beneath" ? "beneath" : ""}" id="layers">
+        <div class="strata" aria-hidden="${S.layer !== "beneath"}">${strataSVG()}<div class="rows">${rows(c.beneath)}</div></div>
+        <div class="surface" aria-hidden="${S.layer !== "page"}">${rows(c.page)}</div>
+      </div>
+    </div></div></div>`;
+}
+function strataSVG(){
+  let p = ""; for (let i = 0; i < 9; i++){ const y = 30 + i * 34; p += `<path d="M -10 ${y} C 120 ${y-14}, 220 ${y+16}, 360 ${y} S 620 ${y-12}, 900 ${y+6}"/>`; }
+  return `<svg viewBox="0 0 880 330" preserveAspectRatio="none">${p}</svg>`;
+}
+
+function railHTML(){
+  return `<aside class="rail" aria-label="Project notes"><h3>Project notes <small>${S.notes.length}</small></h3>
+    <ul class="notes" id="notes">${S.notes.map((n,i) => `<li class="note ${n.fresh ? "fresh" : ""}"><span class="where">${esc(n.where)}</span>${esc(n.text)}${n.sample ? ` <span class="sample">SAMPLE</span>` : ""}</li>`).join("")}</ul>
+    <form class="addnote" id="addnote"><label class="sr" for="nn">New note</label><input id="nn" placeholder="Add a note to the whole project" autocomplete="off"><button class="btn" type="submit">Add</button></form></aside>`;
+}
+
+/* ---- Fountain (subset) ---- */
+function parseFountain(src){
+  const lines = src.replace(/\r/g,"").split("\n"); const out = []; let scene = -1, i = 0;
+  // skip title page block
+  if (/^\w[\w ]*:/.test(lines[0] || "")){ while (i < lines.length && lines[i].trim() !== "") i++; }
+  for (; i < lines.length; i++){
+    const L = lines[i], T = L.trim(); if (!T) continue;
+    if (/^(INT|EXT|EST|INT\.\/EXT|I\/E)[\. ]/i.test(T)){ scene++; out.push({t:"slug",s:T.toUpperCase(),scene,line:i}); continue; }
+    if (/^[A-Z][A-Z0-9 .'()-]+$/.test(T) && T.length < 40 && (lines[i+1]||"").trim() && !/TO:$/.test(T)){
+      out.push({t:"chr",s:T,scene,line:i}); i++;
+      while (i < lines.length && lines[i].trim()){ const d = lines[i].trim(); out.push({t: /^\(.*\)$/.test(d) ? "par" : "dlg", s:d, scene, line:i}); i++; }
+      continue;
+    }
+    if (/TO:$/.test(T)){ out.push({t:"trn",s:T,scene,line:i}); continue; }
+    out.push({t:"act",s:T,scene,line:i});
+  }
+  return out;
+}
+function sheetHTML(){
+  const els = parseFountain(S.draft); let html = "", cur = -2;
+  for (const e of els){
+    if (e.scene !== cur){ if (cur !== -2) html += `</div>`; html += `<div class="scene ${e.scene === S.sceneIdx ? "on" : ""}" data-scene="${e.scene}">`; cur = e.scene; }
+    html += `<div class="${e.t}">${esc(e.s)}</div>`;
+  }
+  return html + (cur !== -2 ? "</div>" : "");
+}
+function pages(){ return S.draft.split("\n").length / 56; }
+function sceneCardHTML(){
+  const els = parseFountain(S.draft).filter(e => e.t === "slug");
+  const slug = els[S.sceneIdx] ? els[S.sceneIdx].s : "NEW SCENE";
+  const d = SCENEDATA[S.sceneIdx] || {what:"",beneath:"",detail:""};
+  const v = x => x ? `<span class="v">${esc(x)}</span>` : `<span class="v blank">Not written yet</span>`;
+  return `<header>SCENE ${S.sceneIdx + 1} · ${esc(slug)}</header><div class="b">
+    <div class="frow"><span class="k">What happens</span>${v(d.what)}</div>
+    <div class="frow beneathrow"><span class="k">Beneath</span>${v(d.beneath)}</div>
+    <div class="frow"><span class="k">Background detail</span>${v(d.detail)}</div></div>`;
+}
+function draftHTML(){
+  const p = pages();
+  return `<div class="draft">
+    <div class="editor"><div class="dtools"><div class="budget" title="Act one budget"><span>Act 1</span><span class="track"><span class="fill" id="budgetFill" style="transform:scaleX(${Math.min(p/25,1)})"></span></span><span id="budgetTxt">${p.toFixed(1)} of 25 pp</span></div>
+      <div class="versions" id="versions">${S.versions.map(v => `<span class="vchip">${v}</span>`).join("")}</div><button class="btn" id="saveVersion">Save a version</button></div>
+      <label class="sr" for="fountain">Screenplay in Fountain format</label>
+      <textarea id="fountain" spellcheck="false">${esc(S.draft)}</textarea>
+      <p style="margin:0;font-size:13.5px;color:var(--ink3)">Written in Fountain, plain-text screenplay format saved as a vault note. Sample pages.</p></div>
+    <div><div class="preview" id="preview"><div class="sheet" id="sheet">${sheetHTML()}</div></div><div class="scard" id="scard">${sceneCardHTML()}</div></div>
+  </div>`;
+}
+
+/* ---- Universe ---- */
+const UNI = {
+  terr:[
+    {id:"bureau",name:"Night Shift at the Weather Bureau",fmt:"film",lbl:"TV COMEDY",d:"M120 140 C 160 80, 300 70, 360 120 S 400 250, 330 290 S 140 310, 110 240 S 90 180, 120 140Z",tx:150,ty:205},
+    {id:"lanternfall",name:"Lanternfall",fmt:"game",lbl:"GAME",d:"M520 90 C 600 50, 760 60, 820 120 S 860 250, 780 280 S 560 290, 520 230 S 470 130, 520 90Z",tx:600,ty:180},
+    {id:"mapdaughter",name:"The Cartographer’s Daughter",fmt:"book",lbl:"NOVEL",d:"M330 400 C 400 350, 560 360, 610 410 S 620 530, 520 550 S 340 550, 310 490 S 290 430, 330 400Z",tx:345,ty:470}
+  ],
+  marks:[
+    {id:"tidewarden",name:"The Tidewarden",type:"char",x:450,y:300,to:["bureau","lanternfall","mapdaughter"],lore:"Keeps an almanac of every storm ever forecast. In each story she appears at a different age.",status:{bureau:"Linked · no overrides",lanternfall:"Linked · 2 overrides (age, job)",mapdaughter:"Linked · cameo"}},
+    {id:"roof",name:"The Bureau Roof",type:"place",x:430,y:150,to:["bureau","lanternfall"],lore:"The same weather station on the roof appears in the show and the game: the place where tomorrow gets decided.",status:{bureau:"Linked · main set",lanternfall:"Linked · final level"}},
+    {id:"longdark",name:"The Long Dark",type:"event",x:640,y:330,to:["lanternfall","mapdaughter"],lore:"The night every lamp in the city went out, remembered differently in each story.",status:{lanternfall:"Linked · inciting incident",mapdaughter:"Linked"}},
+    {id:"rule",name:"Maps remember",type:"lore",x:250,y:340,to:["bureau","mapdaughter"],lore:"The one rule both stories obey: a place drawn with care can never be entirely lost.",status:{bureau:"Linked",mapdaughter:"Linked"}}
+  ]
+};
+const MK = {
+  char:(c) => `<circle r="9" fill="${c}" stroke="#fff" stroke-width="2"/>`,
+  place:(c) => `<rect x="-8" y="-8" width="16" height="16" fill="${c}" stroke="#fff" stroke-width="2"/>`,
+  event:(c) => `<path d="M0 -10 L10 8 L-10 8Z" fill="${c}" stroke="#fff" stroke-width="2"/>`,
+  lore:(c) => `<path d="M0 -10 L3 -3 L10 -3 L4.5 2 L6.5 9.5 L0 5 L-6.5 9.5 L-4.5 2 L-10 -3 L-3 -3Z" fill="${c}" stroke="#fff" stroke-width="1.5"/>`
+};
+const MKCOL = {char:"#9c7424",place:"#2e6a86",event:"#4f7d40",lore:"#8a4a6a"};
+function viewUniverse(){
+  const center = id => { const t = UNI.terr.find(x => x.id === id); return [t.tx + 70, t.ty - 30]; };
+  let roads = "", travelers = "";
+  UNI.marks.forEach(m => m.to.forEach((tid, k) => {
+    const [cx, cy] = center(tid); const mx = (m.x + cx)/2 + (k%2 ? 30 : -30), my = (m.y + cy)/2 + (k%2 ? -20 : 20);
+    const id = `rd-${m.id}-${tid}`;
+    roads += `<path id="${id}" class="road" data-m="${m.id}" d="M ${m.x} ${m.y} Q ${mx} ${my} ${cx} ${cy}"/>`;
+    travelers += `<circle class="traveler" r="3.5"><animateMotion dur="${6 + k*1.7}s" begin="${1.6 + k*.8}s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"><mpath href="#${id}"/></animateMotion></circle>`;
+  }));
+  let waves = ""; for (let i = 0; i < 12; i++){ const y = 30 + i*48; waves += `<path class="wave" d="M -20 ${y} q 30 -8 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0"><animateTransform attributeName="transform" type="translate" values="0 0; -60 0" dur="${9 + (i%3)*2}s" repeatCount="indefinite"/></path>`; }
+  const m = UNI.marks.find(x => x.id === S.sel);
+  return `<div class="wrap"><div class="ghead"><h1>Universes</h1><p>Shared characters, places, events, and lore, and the stories they travel between.</p></div>
+  <div class="uni"><div class="mapbox" id="map">
+    <svg viewBox="0 0 960 600" role="img" aria-label="Universe map">
+      <rect class="sea" width="960" height="600"/>
+      <g>${waves}</g>
+      ${UNI.terr.map(t => `<g class="terr"><path class="land" d="${t.d}" fill="${FMT[t.fmt].tint}"/><text x="${t.tx}" y="${t.ty}">${esc(t.name)}</text><text class="fmtlbl" x="${t.tx}" y="${t.ty + 20}">${t.lbl}</text></g>`).join("")}
+      <g id="roads">${roads}</g>
+      <g id="travelers">${travelers}</g>
+      ${UNI.marks.map(k => `<g class="mk ${k.id === S.sel ? "sel" : ""}" data-mk="${k.id}" transform="translate(${k.x} ${k.y})" tabindex="0" role="button" aria-label="${esc(k.name)}"><circle class="halo" r="22"/>${MK[k.type](MKCOL[k.type])}<text x="14" y="5">${esc(k.name)}</text></g>`).join("")}
+    </svg>
+    <span class="whatif">What-if example. Nothing is linked yet, and these objects are placeholders.</span>
+    <div class="legend"><span><svg viewBox="-12 -12 24 24">${MK.char(MKCOL.char)}</svg>Character</span><span><svg viewBox="-12 -12 24 24">${MK.place(MKCOL.place)}</svg>Place</span><span><svg viewBox="-12 -12 24 24">${MK.event(MKCOL.event)}</svg>Event</span><span><svg viewBox="-12 -12 24 24">${MK.lore(MKCOL.lore)}</svg>Lore or rule</span><span>Territories are tinted by format</span></div>
+  </div>
+  <aside class="uside"><div class="panel" id="uside">${usideHTML(m)}</div></aside></div></div>`;
+}
+function usideHTML(m){
+  const tname = id => UNI.terr.find(t => t.id === id).name;
+  const typ = {char:"Canonical character",place:"Canonical place",event:"Canonical event",lore:"Lore or rule"}[m.type];
+  return `<h2>${esc(m.name)}</h2><p class="sub">${typ} · appears in ${m.to.length} stories</p>
+    <ul class="appears">${m.to.map(t => `<li><em>${esc(tname(t))}</em><span>${esc(m.status[t])}</span></li>`).join("")}</ul>
+    <div class="lore"><b>Beneath the surface: canon</b>${esc(m.lore)}</div>`;
+}
+
+/* ---- Library ---- */
+function viewLibrary(){
+  const cols = [
+    ["Characters",[["The Smiling Auditor","A pleasant official who treats every person as a line item.","Used in 1 story"],["The Quiet Keeper","Patient, cryptic, guards a secret out of love.","Used in 1 story (detached)"]]],
+    ["Plot devices",[["The Premature Record","Evidence of an event that hasn’t happened yet.","Used in 1 story"],["The Ticking Deadline","A clock that forces choices.","Not used yet"]]],
+    ["Scenes",[["The Empty Harbor","A character searches for something the record insists is there.","Not used yet"]]],
+    ["Dialogue",[["“It isn’t wrong. It’s early.”","Calm, certain, maddening. Works best at night.","Used in 1 story"]]]
+  ];
+  return `<div class="wrap"><div class="ghead"><h1>Library</h1><p>Reusable characters, plot devices, scenes, and lines. Pull one into a story linked, override details, or detach it as a one-off.</p></div>
+  <div class="libgrid">${cols.map(([h, items]) => `<section class="libcol"><h2>${h}</h2>${items.map(([n,d,u]) => `<article class="lobj"><b>${esc(n)}<span class="sample">SAMPLE</span></b><p>${esc(d)}</p><div class="foot"><span>${u}</span><button class="linkish" data-toast="Choose a story to pull this into. (Not wired in the prototype.)">Pull into a story</button></div></article>`).join("")}</section>`).join("")}</div></div>`;
+}
+
+/* ================= RENDER + MOTION ================= */
+const app = $("#app");
+function render(){
+  $$(".nav button").forEach(b => b.setAttribute("aria-current", b.dataset.go === (S.view === "project" ? "gallery" : S.view) ? "page" : "false"));
+  app.innerHTML = S.view === "gallery" ? viewGallery() : S.view === "project" ? viewProject() : S.view === "universe" ? viewUniverse() : viewLibrary();
+  after();
+}
+function after(){
+  if (S.view === "gallery" && S.firstGallery){ S.firstGallery = false; surveyorPen(); }
+  if (S.view === "universe") drawRoads();
+  if (S.view === "project" && S.tab === "draft") bindDraft();
+  if (S.view === "project" && S.tab === "characters" && S.layer === "beneath") drawStrata();
+}
+/* The one load moment: the surveyor's pen draws each route, card by card. */
+function surveyorPen(){
+  if (!motionOK()) return;
+  $$("#grid .t").forEach((card, ci) => {
+    const delay = 250 + ci * 110;
+    st_origin(card);
+    const prog = $(".route .prog", card);
+    if (prog){ const len = prog.getTotalLength(); prog.animate([{strokeDasharray:`${len}`,strokeDashoffset:len},{strokeDasharray:`${len}`,strokeDashoffset:0}],{duration:900,delay,easing:"cubic-bezier(.16,1,.3,1)",fill:"backwards"}); }
+    $$(".route .stop", card).forEach((st, i) => st.animate([{transform:"scale(0)",opacity:0},{transform:"scale(1)",opacity:1}],{duration:420,delay:delay + i*70,easing:"cubic-bezier(.34,1.56,.64,1)",fill:"backwards"}));
+  });
+}
+function st_origin(card){ $$(".route .stop", card).forEach(st => { st.style.transformBox = "fill-box"; st.style.transformOrigin = "center"; }); }
+function drawRoads(){
+  const roads = $$("#roads .road");
+  roads.forEach((r, i) => {
+    if (!motionOK()){ r.classList.add("drawn"); r.style.strokeDasharray = "1 7"; return; }
+    const len = r.getTotalLength();
+    const a = r.animate([{strokeDasharray:`${len} ${len}`,strokeDashoffset:len},{strokeDasharray:`${len} ${len}`,strokeDashoffset:0}],{duration:1100,delay:200 + i*140,easing:"cubic-bezier(.16,1,.3,1)",fill:"backwards"});
+    a.onfinish = () => { r.style.strokeDasharray = "1 7"; };
+  });
+  if (!motionOK()) { const t = $("#travelers"); if (t) t.remove(); $$("#map animateTransform").forEach(a => a.remove()); }
+}
+function drawStrata(){
+  if (!motionOK()) return;
+  $$(".strata svg path").forEach((p, i) => { const len = p.getTotalLength(); p.animate([{strokeDasharray:`${len}`,strokeDashoffset:len},{strokeDasharray:`${len}`,strokeDashoffset:0}],{duration:1200,delay:120 + i*60,easing:"cubic-bezier(.16,1,.3,1)",fill:"backwards"}); });
+  $$(".strata .frow").forEach((r, i) => r.animate([{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:500,delay:280 + i*80,easing:"cubic-bezier(.16,1,.3,1)",fill:"backwards"}));
+}
+function transition(fn){
+  if (document.startViewTransition && motionOK()) document.startViewTransition(() => { fn(); render(); });
+  else { fn(); render(); }
+  window.scrollTo({top:0});
+}
+let toastT;
+function toast(msg, icon = ICON.check){ const t = $("#toast"); t.innerHTML = icon + `<span>${msg}</span>`; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2800); }
+
+/* Earned moment: a stage gets surveyed. */
+function plantStake(){
+  const s = story(); if (s.stage >= 8) return;
+  const svg = $(".bigroute"); const stop = $(`.bigroute .stop[data-i="${s.stage-1}"]`);
+  const done = () => { const name = PIPE[s.fmt][s.stage-1]; s.stage++; const y = scrollY; render(); scrollTo(0, y); toast(`Stage surveyed: ${name}. Next: ${PIPE[s.fmt][s.stage-1]}.`, ICON.flag.replace('viewBox="0 0 14 14"','viewBox="0 0 14 14" style="width:18px;height:18px"')); celebrate(); };
+  if (!motionOK() || !stop){ done(); return; }
+  const cx = +stop.getAttribute("cx"), cy = +stop.getAttribute("cy"), ns = "http://www.w3.org/2000/svg";
+  const g = document.createElementNS(ns, "g");
+  g.innerHTML = `<circle class="ripple" cx="${cx}" cy="${cy}" r="7" fill="none" stroke="var(--route)" stroke-width="2"/><g class="stake"><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-26}" stroke="#1b2b34" stroke-width="2"/><path d="M ${cx+1} ${cy-26} h 13 l -3 5 l 3 5 h -13z" fill="var(--route)"/></g>`;
+  svg.appendChild(g);
+  $(".stake", g).animate([{transform:"translateY(-40px)",opacity:0},{transform:"translateY(0)",opacity:1}],{duration:520,easing:"cubic-bezier(.34,1.56,.64,1)"});
+  const rip = $(".ripple", g); rip.style.transformBox = "fill-box"; rip.style.transformOrigin = "center";
+  rip.animate([{transform:"scale(1)",opacity:1},{transform:"scale(4)",opacity:0}],{duration:800,delay:380,easing:"cubic-bezier(.16,1,.3,1)"});
+  stop.animate([{fill:"#fff"},{fill:"var(--route)"}],{duration:300,delay:420,fill:"forwards"});
+  setTimeout(done, 1050);
+}
+function celebrate(){
+  if (!motionOK()) return;
+  const now = $(".bigroute .stop.now"); if (!now) return;
+  now.style.transformBox = "fill-box"; now.style.transformOrigin = "center";
+  now.animate([{transform:"scale(.4)"},{transform:"scale(1.35)"},{transform:"scale(1)"}],{duration:600,easing:"cubic-bezier(.34,1.56,.64,1)"});
+  const prog = $(".bigroute .prog"); if (prog){ const len = prog.getTotalLength(); const seg = 760/8; prog.animate([{strokeDasharray:`${len}`,strokeDashoffset:Math.min(seg,len)},{strokeDasharray:`${len}`,strokeDashoffset:0}],{duration:700,easing:"cubic-bezier(.16,1,.3,1)"}); }
+}
+
+/* FLIP for filter reflow */
+function flipFilter(fn){
+  const before = new Map($$("#grid .t[data-id]").map(el => [el.dataset.id, el.getBoundingClientRect()]));
+  fn(); render();
+  if (!motionOK()) return;
+  $$("#grid .t[data-id]").forEach(el => {
+    const b = before.get(el.dataset.id), a = el.getBoundingClientRect();
+    if (b) el.animate([{transform:`translate(${b.left-a.left}px,${b.top-a.top}px)`},{transform:"none"}],{duration:520,easing:"cubic-bezier(.16,1,.3,1)"});
+    else el.animate([{opacity:0,transform:"scale(.94)"},{opacity:1,transform:"none"}],{duration:420,easing:"cubic-bezier(.16,1,.3,1)"});
+  });
+}
+
+/* ---- draft bindings ---- */
+function bindDraft(){
+  const ta = $("#fountain");
+  const sync = () => {
+    S.draft = ta.value;
+    const lineNo = ta.value.slice(0, ta.selectionStart).split("\n").length - 1;
+    const slugs = parseFountain(S.draft).filter(e => e.t === "slug");
+    let idx = 0; slugs.forEach((sl, i) => { if (sl.line <= lineNo) idx = i; });
+    const changed = idx !== S.sceneIdx; S.sceneIdx = idx;
+    $("#sheet").innerHTML = sheetHTML();
+    const p = pages(); $("#budgetFill").style.transform = `scaleX(${Math.min(p/25,1)})`; $("#budgetTxt").textContent = `${p.toFixed(1)} of 25 pp`;
+    if (changed){ const sc = $("#scard"); sc.innerHTML = sceneCardHTML(); if (motionOK()) sc.animate([{opacity:.2,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:420,easing:"cubic-bezier(.16,1,.3,1)"}); }
+    const on = $("#sheet .scene.on"); if (on && changed) on.scrollIntoView({block:"nearest",behavior:motionOK() ? "smooth" : "auto"});
+  };
+  ["input","click","keyup"].forEach(ev => ta.addEventListener(ev, sync));
+}
+
+/* ================= EVENTS ================= */
+document.addEventListener("click", e => {
+  const b = e.target.closest("button, .mk"); if (!b) return;
+  const d = b.dataset;
+  if (d.go){
+    if (d.go === "guide"){ toast("The field guide: how each format’s industry process works. (Not wired in the prototype.)"); return; }
+    transition(() => { S.view = d.go; if (d.go === "gallery") S.firstGallery = false; }); return;
+  }
+  if (d.open){ $$(".plate").forEach(p => p.style.viewTransitionName = "none"); const pl = $(".plate", b); if (pl) pl.style.viewTransitionName = "story-plate"; transition(() => { S.current = d.open; S.view = "project"; S.tab = "overview"; S.layer = "page"; }); return; }
+  if (d.filter){ flipFilter(() => { S.filter = d.filter; }); return; }
+  if (d.toast){ toast(d.toast); return; }
+  if (d.tab){ S.tab = d.tab; const y = scrollY; render(); scrollTo(0,y); const c = $("#content"); if (motionOK() && c) c.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:380,easing:"cubic-bezier(.16,1,.3,1)"}); return; }
+  if (d.char){ S.char = d.char; S.drawer = false; const y = scrollY; render(); scrollTo(0,y); return; }
+  if (d.layer){
+    if (d.layer === S.layer) return; S.layer = d.layer;
+    const seg = $(".seg"), layers = $("#layers");
+    seg.classList.toggle("beneath", S.layer === "beneath"); layers.classList.toggle("beneath", S.layer === "beneath");
+    $$(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === S.layer));
+    $(".layerhint").textContent = S.layer === "page" ? "What the audience sees" : "Never stated on screen";
+    $(".strata").setAttribute("aria-hidden", S.layer !== "beneath"); $(".surface").setAttribute("aria-hidden", S.layer !== "page");
+    if (S.layer === "beneath") drawStrata();
+    return;
+  }
+  if (d.mk || b.classList.contains("mk")){ selectMark(b.dataset.mk); return; }
+  if (d.themeSet){ document.body.dataset.theme = d.themeSet; $$("[data-theme-set]").forEach(x => x.setAttribute("aria-pressed", x.dataset.themeSet === d.themeSet)); return; }
+  if (d.motionSet){ document.body.dataset.motion = d.motionSet; $$("[data-motion-set]").forEach(x => x.setAttribute("aria-pressed", x.dataset.motionSet === d.motionSet)); if (S.view === "universe") render(); return; }
+  switch (b.id){
+    case "tweakBtn": { const t = $("#tweaks"); const o = t.classList.toggle("open"); b.setAttribute("aria-expanded", o); break; }
+    case "survey": plantStake(); break;
+    case "clearOvr": S.override = false; rerenderKeep(); toast("Override cleared. Age follows the library again."); break;
+    case "setOvr": S.override = true; rerenderKeep(); break;
+    case "detachBtn": S.drawer = !S.drawer; $(".drawer").classList.toggle("open", S.drawer); b.setAttribute("aria-expanded", S.drawer); if (S.drawer) setTimeout(() => $("#why").focus(), 300); break;
+    case "cancelDetach": S.drawer = false; $(".drawer").classList.remove("open"); $("#detachBtn").setAttribute("aria-expanded", false); break;
+    case "confirmDetach": doDetach(); break;
+    case "relink": S.detached = false; S.override = true; rerenderKeep(); toast("Relinked to the library character."); break;
+    case "saveVersion": { const v = `v${S.versions.length + 1} · Dec 5`; S.versions.push(v); const box = $("#versions"); const el = document.createElement("span"); el.className = "vchip stamp"; el.textContent = v; box.appendChild(el); toast(`Version saved: ${v}`); break; }
+  }
+});
+document.addEventListener("input", e => { if (e.target.id === "why") $("#confirmDetach").disabled = !e.target.value.trim(); });
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("mk")){ e.preventDefault(); selectMark(e.target.dataset.mk); } });
+document.addEventListener("mouseover", e => { const m = e.target.closest && e.target.closest(".mk"); if (m) focusMark(m.dataset.mk); });
+document.addEventListener("mouseout", e => { const m = e.target.closest && e.target.closest(".mk"); if (m && !m.contains(e.relatedTarget)) focusMark(null); });
+document.addEventListener("submit", e => {
+  if (e.target.id !== "addnote") return; e.preventDefault();
+  const inp = $("#nn"); const v = inp.value.trim(); if (!v) return;
+  S.notes.forEach(n => n.fresh = false); S.notes.unshift({where:"Whole project", text:v, fresh:true}); rerenderKeep(); $("#nn").focus();
+});
+function rerenderKeep(){ const y = scrollY; render(); scrollTo(0, y); }
+function doDetach(){
+  const why = $("#why").value.trim();
+  S.notes.forEach(n => n.fresh = false);
+  S.notes.unshift({where:"Detached: Inspector Vell", text:why, fresh:true});
+  S.drawer = false; $(".drawer").classList.remove("open");
+  $("#linkbar").classList.add("detached");
+  setTimeout(() => { S.detached = true; rerenderKeep(); }, motionOK() ? 700 : 0);
+  toast("Detached. Inspector Vell is now a one-off for this story.", ICON.chain.replace('class="chain"','style="width:22px;height:18px;color:#fff"'));
+}
+function focusMark(id){
+  const map = $("#map"); if (!map) return;
+  map.classList.toggle("focus", !!id);
+  $$("#roads .road").forEach(r => r.classList.toggle("hot", r.dataset.m === id));
+  $$(".mk").forEach(k => k.classList.toggle("hot", k.dataset.mk === id));
+}
+function selectMark(id){
+  S.sel = id; $$(".mk").forEach(k => k.classList.toggle("sel", k.dataset.mk === id));
+  const side = $("#uside"); side.innerHTML = usideHTML(UNI.marks.find(x => x.id === id));
+  if (motionOK()) side.animate([{opacity:0,transform:"translateX(10px)"},{opacity:1,transform:"none"}],{duration:380,easing:"cubic-bezier(.16,1,.3,1)"});
+  if (motionOK()) $$("#roads .road").filter(r => r.dataset.m === id).forEach(r => { const len = r.getTotalLength(); r.animate([{strokeDasharray:`${len} ${len}`,strokeDashoffset:len},{strokeDasharray:`${len} ${len}`,strokeDashoffset:0}],{duration:700,easing:"cubic-bezier(.16,1,.3,1)"}); });
+}
+
+render();
+</script>
+</body>
+</html>
