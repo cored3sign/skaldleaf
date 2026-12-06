@@ -69,4 +69,12 @@ describe("importFiles", () => {
     expect(story.key).toBe("Saltglass 2");
     expect(fs.files["Stories/Saltglass/Saltglass.md"]).toBe(sampleFiles()["Stories/Saltglass/Saltglass.md"]);
   });
+
+  it("never drops an imported script into an existing draft", async () => {
+    const fs = new MemoryFs({ ...sampleFiles(), "Scripts/Night Ferry.fountain": "OLD DRAFT\n" });
+    const [story] = await importFiles(fs, PRESETS.byType, reader, [{ path: "/tmp/drafts/Night Ferry.fountain", title: "Night Ferry", format: "film", form: "Feature film" }]);
+    expect(story.key).toBe("Night Ferry 2");
+    expect(fs.files["Scripts/Night Ferry 2.fountain"]).toBe(PICKED["/tmp/drafts/Night Ferry.fountain"]);
+    expect(fs.files["Scripts/Night Ferry.fountain"]).toBe("OLD DRAFT\n");
+  });
 });

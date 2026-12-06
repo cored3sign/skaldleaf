@@ -69,13 +69,17 @@ export interface NewStory {
 export async function createStory(fs: VaultFs, layout: Layout, input: NewStory): Promise<Story> {
   const { stories } = await listStories(fs, layout);
   const taken = new Set(stories.map((s) => s.key));
-  // In some layouts a title like "Notes" would put the overview at the same path as another story file.
-  const clashes = (k: string) => {
-    const overview = resolvePath(layout, "overview", { story: k }).toLowerCase();
-    return PER_STORY_KINDS.some((kind) => kind !== "overview" && resolvePath(layout, kind, { story: k }).toLowerCase() === overview);
+  // A name is free only if none of its story files exist yet (leftovers, broken notes), and,
+  // in some layouts, a title like "Notes" would put the overview at another story file's path.
+  const clashes = async (k: string) => {
+    const paths = PER_STORY_KINDS.map((kind) => resolvePath(layout, kind, { story: k }));
+    const overview = paths[0].toLowerCase();
+    if (paths.slice(1).some((p) => p.toLowerCase() === overview)) return true;
+    for (const p of paths) if (await fs.exists(p)) return true;
+    return false;
   };
   let key = safeName(input.title, taken);
-  while (clashes(key)) {
+  while (await clashes(key)) {
     taken.add(key);
     key = safeName(input.title, taken);
   }

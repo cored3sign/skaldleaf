@@ -114,4 +114,11 @@ describe("stories", () => {
     expect(stories.map((s) => s.title)).toEqual(["Lanternfall", "The Lighthouse Ledger"]);
     expect(problems).toEqual([{ path: "Stories/Saltglass/Saltglass.md", reason: "can't be read" }]);
   });
+
+  it("createStory doesn't reuse the name of a file already in the vault", async () => {
+    const fs = new MemoryFs({ ...sampleFiles(), "Stories/Broken/Broken.md": "---\ntitle: [\n---\n" });
+    const story = await createStory(fs, PRESETS.byStory, { title: "Broken", format: "film", form: "Short" });
+    expect(story.key).toBe("Broken 2");
+    expect(fs.files["Stories/Broken/Broken.md"]).toBe("---\ntitle: [\n---\n");
+  });
 });

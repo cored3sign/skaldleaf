@@ -2,8 +2,8 @@ import type { Format } from "../domain/pipeline";
 import type { Story } from "../domain/types";
 import { parseNote } from "./frontmatter";
 import type { ImportReader, VaultFs } from "./fs";
-import type { Layout } from "./layout";
-import { createStory, ensureFile } from "./stories";
+import { resolvePath, type Layout } from "./layout";
+import { createStory } from "./stories";
 
 export const IMPORT_EXTS = ["md", "markdown", "fountain", "txt"];
 
@@ -54,7 +54,8 @@ export async function importFiles(fs: VaultFs, layout: Layout, reader: ImportRea
       importedFrom: name,
       body: fountain ? undefined : importedBody(contents) || undefined,
     });
-    if (fountain) await ensureFile(fs, layout, "draft", story, contents);
+    // createStory picked a name whose draft path is free, so this never replaces or skips a file.
+    if (fountain) await fs.write(resolvePath(layout, "draft", { story: story.key }), contents, { createNew: true });
     out.push(story);
   }
   return out;
