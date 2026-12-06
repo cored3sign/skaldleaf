@@ -142,7 +142,7 @@ export function ProjectShell({ storyKey, onBack }: { storyKey: string; onBack: (
       </li>
     );
   };
-  const rail = section !== "Draft" && project;
+  const rail = section !== "Draft" && section !== "Project notes" && project;
 
   return (
     <>
@@ -204,20 +204,11 @@ export function ProjectShell({ storyKey, onBack }: { storyKey: string; onBack: (
           ) : section === "Submissions" ? (
             <Submissions project={project} reload={reload} />
           ) : (
-            <Later name={section} />
+            <NotesRail project={project} reload={reload} variant="panel" />
           )}
         </div>
         {rail && <NotesRail project={project} reload={reload} />}
       </div>
     </>
-  );
-}
-
-function Later({ name }: { name: Section }) {
-  return (
-    <div className="panel">
-      <h2>{name}</h2>
-      <p className="sub">{`${name} arrives in a later phase.`}</p>
-    </div>
   );
 }

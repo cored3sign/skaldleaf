@@ -33,6 +33,22 @@ async function openSetup() {
 }
 
 describe("vault setup", () => {
+  it("preview shows the final path", async () => {
+    const user = await openSetup();
+    await user.type(screen.getByLabelText("Location"), "/tmp/vaults/");
+    expect(screen.getByText("/tmp/vaults/Harbor Stories")).toBeInTheDocument();
+  });
+
+  it("choosing a folder named like the vault creates it there", async () => {
+    const user = await openSetup();
+    await user.type(screen.getByLabelText("Location"), "/tmp/vaults/harbor stories/");
+    expect(screen.getByText("/tmp/vaults/harbor stories")).toBeInTheDocument();
+    expect(screen.getByText(/already named for the vault/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Create vault" }));
+    expect(await screen.findByRole("heading", { name: "Your stories" })).toBeInTheDocument();
+    expect(callsTo("vault_create")).toEqual([{ dir: "/tmp/vaults/harbor stories" }]);
+  });
+
   it("create is disabled until the layout is valid", async () => {
     const user = await openSetup();
     const create = screen.getByRole("button", { name: "Create vault" });

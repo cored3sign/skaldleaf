@@ -21,3 +21,15 @@ export function safeName(title: string, taken: ReadonlySet<string>): string {
   }
   return name;
 }
+
+/**
+ * The folder a new vault goes in: `<dir>/<name>`, unless `dir` already ends in a folder with
+ * the vault's name (any case), so choosing that folder doesn't nest a second one inside it.
+ */
+export function vaultTarget(dir: string, name: string): string {
+  const base = dir.trim().replace(/\/+$/, "");
+  const folder = safeName(name, new Set());
+  const last = base.slice(base.lastIndexOf("/") + 1).toLowerCase();
+  if (last && (last === folder.toLowerCase() || last === name.trim().toLowerCase())) return base;
+  return `${base}/${folder}`;
+}

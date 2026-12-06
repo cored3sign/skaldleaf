@@ -4,7 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import type { Story, StoryProblem } from "../domain/types";
 import { TauriFs, type VaultFs } from "../storage/fs";
 import { CONFIG_PATH, parseConfig, type Layout, type VaultConfig } from "../storage/layout";
-import { safeName } from "../storage/names";
+import { vaultTarget } from "../storage/names";
 import { listStories } from "../storage/stories";
 import { APP_VERSION } from "../version";
 import { addRecent, loadRecent, removeRecent } from "./settings";
@@ -146,7 +146,7 @@ export function VaultProvider({ children, initialFs, initialConfig }: { children
     startSetup: () => setState({ status: "setup", ...EMPTY }),
     cancelSetup: () => setState({ status: "welcome", ...EMPTY }),
     async createVault(dir, name, layout, obsidian) {
-      const target = `${dir.replace(/\/+$/, "")}/${safeName(name, new Set())}`;
+      const target = vaultTarget(dir, name);
       try {
         const info = await invoke<VaultInfo>("vault_create", { dir: target });
         const fs = new TauriFs();

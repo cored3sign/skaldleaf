@@ -9,7 +9,7 @@ Skaldleaf walks each story idea through its format's real industry process, and 
 
 The name joins *skald*, the Norse court poet who carried a people's stories, with *leaf*, the page they end up on.
 
-> **Status: early preview.** Version 0.1 of the macOS app creates a vault with your chosen layout, shows the story gallery and each story's route, and imports existing files. The screenplay tools come next; see the [roadmap](docs/design.md#9-roadmap).
+> **Status: early preview.** Version 0.1 of the macOS app creates a vault with your chosen layout, shows the story gallery and each story's route, and imports existing files. The next preview adds the Story Atlas: every story section, the screenplay pipeline, the library, universes, and the field guide (see below). Manuscript and branching-script tools come after that; see the [roadmap](docs/design.md#9-roadmap).
 
 <table>
 <tr>
@@ -34,6 +34,15 @@ The name joins *skald*, the Norse court poet who carried a people's stories, wit
 - **The world beneath.** Every character and scene has two layers: what's on the page, and what lies beneath it, such as motive, backstory, and why the scene matters.
 - **Its own vault, laid out your way.** Skaldleaf creates a self-contained vault of Markdown and Fountain files. Before any file is written, you choose its folder layout and where drafts, assets, and exports go. Each story stays compact (a handful of notes, created only when you use them), and the vault opens as-is in [Obsidian](https://obsidian.md). There's no account and no cloud, and you keep every file.
 - **Import what you already have.** Bring in Markdown, Fountain, or text files from anywhere. The originals are never moved or changed.
+
+### Views
+
+- **Stories:** the gallery, with each story's grid reference, progress, and an In development filter.
+- **A story:** overview (logline, synopsis, landmarks), story bible, characters, plotlines, scenes, draft, versions, project notes, pipeline checklist, and submissions. Mark a stage surveyed when its work is done.
+- **Library:** reusable characters, plot devices, scenes, and dialogue, with where each is used and a way to pull it into a story.
+- **Universes:** a sea chart of the stories a universe joins, with roads to the canon they share.
+- **Guide:** how each format's industry works, places to research, and a glossary.
+- **Day and night charts, and Calm mode** for less motion. Skaldleaf also follows the system's reduced-motion setting.
 
 ## Install
 

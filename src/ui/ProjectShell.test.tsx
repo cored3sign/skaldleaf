@@ -140,4 +140,15 @@ describe("project shell", () => {
     expect(fs.files["Stories/Saltglass/Notes.md"]).toMatch(/- \*\*Whole project\*\* \(\d{4}-\d\d-\d\d\): Winter needs a deadline\./);
     expect(within(rail).getByLabelText("New note")).toHaveValue("");
   });
+
+  it("the project notes section lists every note with where and when", async () => {
+    const files = sampleFiles();
+    files["Stories/Saltglass/Notes.md"] = "---\nskaldleaf: notes\nstory: Saltglass\n---\n## Project notes\n\n- **Scenes** (2026-12-01): Tighten the furnace scene.\n- **Whole project** (2026-11-20): Winter is the clock.\n";
+    const { user } = renderShell("Saltglass", files);
+    await user.click(await screen.findByRole("button", { name: "Project notes 2" }));
+    const list = screen.getByRole("list", { name: "All project notes" });
+    expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Scenes2026-12-01Tighten the furnace scene.", "Whole project2026-11-20Winter is the clock."]);
+    expect(screen.queryByRole("complementary", { name: "Project notes" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/arrives in a later phase/)).not.toBeInTheDocument();
+  });
 });

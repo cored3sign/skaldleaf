@@ -183,14 +183,15 @@ The prototype demonstrates all of this with invented sample stories.
    - Open, recent, and relink for existing Skaldleaf vaults.
    - Gallery and project shell.
    - Import of Markdown, Fountain, and text files.
-2. **Screenplay pipeline.**
-   - Stages and tasks.
+2. **Screenplay pipeline.** Done in the Story Atlas release.
+   - Stages and tasks, with a why, a how, and a definition of done for each, plus a field guide per format.
+   - Story bible, synopsis, and landmarks.
    - Characters with page and beneath layers.
-   - Scene cards.
-   - Fountain editor with preview.
-   - Versions and submissions.
-3. **Library and instancing:** linked, overridden, and detached instances, with notes.
-4. **Universes:** the canon map and cross-story links.
+   - Scene cards and plotlines.
+   - Fountain editor with a live page, scene cards that follow the cursor, and an act-one page budget.
+   - Versions, project notes, and submissions.
+3. **Library and instancing:** linked, overridden, and detached instances, with notes. Done in the Story Atlas release.
+4. **Universes:** the canon map and cross-story links. Done in the Story Atlas release.
 5. **Books and games:** manuscript tooling, a narrative design doc, and branching scripts.
 6. **Export:** PDF, FDX, query package, and pitch deck.
 

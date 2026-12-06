@@ -3,7 +3,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { loadTemplates, saveTemplate } from "../state/settings";
 import { useVault } from "../state/VaultContext";
 import { FILE_KINDS, KIND_LABELS, PRESETS, previewTree, validateLayout, type FileKind, type Layout } from "../storage/layout";
-import { safeName } from "../storage/names";
+import { safeName, vaultTarget } from "../storage/names";
 
 const PRESET_OPTIONS: [string, Layout][] = [
   ["By story", PRESETS.byStory],
@@ -33,6 +33,8 @@ export function SetupVault() {
   const folder = safeName(name, new Set());
   const loc = location.trim();
   const fullPath = loc.startsWith("/") || loc === "~" || loc.startsWith("~/");
+  const target = vaultTarget(loc, name);
+  const inPlace = fullPath && !!name.trim() && target === loc.replace(/\/+$/, "");
   const canCreate = issues.size === 0 && fullPath && !!name.trim() && !busy;
   const templateNameOk = !!templateName.trim() && !PRESET_OPTIONS.some(([n]) => n === templateName.trim());
 
@@ -83,7 +85,8 @@ export function SetupVault() {
             {loc && !fullPath && <p className="issue">Type a full path starting with / or ~, or use Choose…</p>}
             {fullPath && (
               <p className="hint">
-                Skaldleaf will create <code>{`${location.trim().replace(/\/+$/, "")}/${folder}`}</code>. It must be new or empty.
+                Skaldleaf will create <code>{target}</code>. It must be new or empty.
+                {inPlace && " The folder you chose is already named for the vault, so the vault goes right in it."}
               </p>
             )}
           </div>

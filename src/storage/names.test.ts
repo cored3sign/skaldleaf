@@ -25,3 +25,15 @@ describe("safeName", () => {
     expect(safeName("x".repeat(300), new Set()).length).toBe(120);
   });
 });
+
+describe("vaultTarget", () => {
+  it("adds the vault's folder unless the location already ends with it", async () => {
+    const { vaultTarget } = await import("./names");
+    expect(vaultTarget("/tmp/vaults", "Harbor Stories")).toBe("/tmp/vaults/Harbor Stories");
+    expect(vaultTarget("/tmp/vaults///", "Harbor Stories")).toBe("/tmp/vaults/Harbor Stories");
+    expect(vaultTarget("/tmp/Harbor Stories", "Harbor Stories")).toBe("/tmp/Harbor Stories");
+    expect(vaultTarget("/tmp/harbor stories/", "Harbor Stories")).toBe("/tmp/harbor stories");
+    expect(vaultTarget("~/Harbor: Stories", "Harbor: Stories")).toBe("~/Harbor: Stories");
+    expect(vaultTarget("/", "Harbor Stories")).toBe("/Harbor Stories");
+  });
+});
