@@ -104,4 +104,28 @@ describe("vault setup", () => {
     await user.click(saved);
     expect(within(screen.getByRole("region", { name: "Preview" })).getByText(/Scripts\//)).toBeInTheDocument();
   });
+
+  it("refuses a location inside another vault", async () => {
+    mockCommands({
+      vault_create: () => {
+        throw "InsideVault: the location is inside another vault";
+      },
+    });
+    const user = await openSetup();
+    await user.type(screen.getByLabelText("Location"), "/tmp/notes");
+    await user.click(screen.getByRole("button", { name: "Create vault" }));
+    expect(await screen.findByText("That location is inside another vault (it has an .obsidian or .skaldleaf folder). Choose a location outside it so Skaldleaf doesn't mix its files with anything else.")).toBeInTheDocument();
+    expect(callsTo("vault_write")).toEqual([]);
+  });
+
+  it("location must be a full path", async () => {
+    const user = await openSetup();
+    const location = screen.getByLabelText("Location");
+    await user.type(location, "vaults");
+    expect(screen.getByText("Type a full path starting with / or ~, or use Choose…")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create vault" })).toBeDisabled();
+    await user.clear(location);
+    await user.type(location, "~/vaults");
+    expect(screen.getByRole("button", { name: "Create vault" })).toBeEnabled();
+  });
 });

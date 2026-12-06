@@ -34,14 +34,16 @@ fn root(state: &State<VaultState>) -> Result<PathBuf, String> {
 
 #[tauri::command]
 fn vault_create(dir: String, state: State<VaultState>) -> Result<VaultInfo, String> {
-  let root = vault::create_vault(Path::new(&dir)).map_err(|e| e.to_string())?;
+  let dir = vault::absolute(&dir).map_err(|e| e.to_string())?;
+  let root = vault::create_vault(&dir).map_err(|e| e.to_string())?;
   *state.0.lock().unwrap() = Some(root.clone());
   Ok(info(&root))
 }
 
 #[tauri::command]
 fn vault_open(dir: String, state: State<VaultState>) -> Result<VaultInfo, String> {
-  let root = vault::open_vault(Path::new(&dir)).map_err(|e| e.to_string())?;
+  let dir = vault::absolute(&dir).map_err(|e| e.to_string())?;
+  let root = vault::open_vault(&dir).map_err(|e| e.to_string())?;
   *state.0.lock().unwrap() = Some(root.clone());
   Ok(info(&root))
 }
@@ -65,6 +67,7 @@ fn vault_read(rel: String, state: State<VaultState>) -> Result<String, String> {
 
 #[tauri::command]
 fn vault_write(rel: String, contents: String, create_new: bool, state: State<VaultState>) -> Result<(), String> {
+  vault::writable(&rel).map_err(|e| e.to_string())?;
   let path = vault::resolve(&root(&state)?, &rel).map_err(|e| e.to_string())?;
   vault::atomic_write(&path, &contents, create_new).map_err(|e| e.to_string())
 }
@@ -77,7 +80,8 @@ fn vault_exists(rel: String, state: State<VaultState>) -> Result<bool, String> {
 
 #[tauri::command]
 fn import_read(path: String) -> Result<ImportFile, String> {
-  let (name, contents) = vault::read_import(Path::new(&path)).map_err(|e| e.to_string())?;
+  let path = vault::absolute(&path).map_err(|e| e.to_string())?;
+  let (name, contents) = vault::read_import(&path).map_err(|e| e.to_string())?;
   Ok(ImportFile { name, contents })
 }
 

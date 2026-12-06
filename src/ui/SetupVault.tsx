@@ -31,7 +31,9 @@ export function SetupVault() {
   const options = useMemo(() => [...PRESET_OPTIONS, ...Object.entries(templates)], [templates]);
   const issues = useMemo(() => new Map(validateLayout(layout).map((i) => [i.kind, i.message])), [layout]);
   const folder = safeName(name, new Set());
-  const canCreate = issues.size === 0 && !!location.trim() && !!name.trim() && !busy;
+  const loc = location.trim();
+  const fullPath = loc.startsWith("/") || loc === "~" || loc.startsWith("~/");
+  const canCreate = issues.size === 0 && fullPath && !!name.trim() && !busy;
   const templateNameOk = !!templateName.trim() && !PRESET_OPTIONS.some(([n]) => n === templateName.trim());
 
   const choose = (label: string, l: Layout) => {
@@ -78,7 +80,8 @@ export function SetupVault() {
                 Choose…
               </button>
             </div>
-            {location.trim() && (
+            {loc && !fullPath && <p className="issue">Type a full path starting with / or ~, or use Choose…</p>}
+            {fullPath && (
               <p className="hint">
                 Skaldleaf will create <code>{`${location.trim().replace(/\/+$/, "")}/${folder}`}</code>. It must be new or empty.
               </p>

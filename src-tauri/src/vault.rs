@@ -20,6 +20,8 @@ pub enum VaultError {
     Exists,
     Unsupported,
     TooLarge,
+    InsideVault,
+    NotAbsolute,
     Io(String),
 }
 
@@ -34,6 +36,8 @@ impl fmt::Display for VaultError {
             VaultError::Exists => write!(f, "Exists: the file already exists"),
             VaultError::Unsupported => write!(f, "Unsupported: only Markdown, Fountain, and text files can be imported"),
             VaultError::TooLarge => write!(f, "TooLarge: files over 2 MB can't be imported"),
+            VaultError::InsideVault => write!(f, "InsideVault: the location is inside another vault"),
+            VaultError::NotAbsolute => write!(f, "NotAbsolute: the path must be a full path"),
             VaultError::Io(m) => write!(f, "Io: {m}"),
         }
     }
@@ -45,9 +49,50 @@ impl From<std::io::Error> for VaultError {
     }
 }
 
+/// Turns a path from the UI into a full path. `~` means the home folder; relative
+/// paths and `..` are refused, so nothing depends on the process's working folder.
+pub fn absolute(dir: &str) -> Result<PathBuf, VaultError> {
+    let path = match dir.strip_prefix('~') {
+        Some(rest) if rest.is_empty() || rest.starts_with('/') => {
+            let home = std::env::var_os("HOME").ok_or(VaultError::NotAbsolute)?;
+            PathBuf::from(home).join(rest.trim_start_matches('/'))
+        }
+        _ => PathBuf::from(dir),
+    };
+    if !path.is_absolute() || path.components().any(|c| matches!(c, Component::ParentDir)) {
+        return Err(VaultError::NotAbsolute);
+    }
+    Ok(path)
+}
+
+/// The real location of a path that may not exist yet: the deepest existing part is
+/// canonicalized (following symlinks) and the rest re-appended.
+fn real_path(path: &Path) -> Result<PathBuf, VaultError> {
+    let mut existing = path;
+    let mut rest: Vec<&std::ffi::OsStr> = Vec::new();
+    while !existing.exists() {
+        match (existing.file_name(), existing.parent()) {
+            (Some(name), Some(parent)) => {
+                rest.push(name);
+                existing = parent;
+            }
+            _ => return Err(VaultError::NotAbsolute),
+        }
+    }
+    let mut out = existing.canonicalize()?;
+    for name in rest.into_iter().rev() {
+        out.push(name);
+    }
+    Ok(out)
+}
+
 /// Creates a new vault folder. The folder may already exist only if it is empty
-/// (a lone `.DS_Store` is allowed). Returns the canonical path.
+/// (a lone `.DS_Store` is allowed), and it may never sit inside another Obsidian or
+/// Skaldleaf vault. Returns the canonical path.
 pub fn create_vault(dir: &Path) -> Result<PathBuf, VaultError> {
+    if real_path(dir)?.ancestors().any(|a| a.join(".obsidian").is_dir() || a.join(".skaldleaf").is_dir()) {
+        return Err(VaultError::InsideVault);
+    }
     if dir.exists() {
         if !dir.is_dir() {
             return Err(VaultError::NotEmpty);
@@ -100,6 +145,21 @@ pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, VaultError> {
         out.push(name);
     }
     Ok(out)
+}
+
+/// Only the marker may be written inside `.skaldleaf/` (any spelling of it).
+pub fn writable(rel: &str) -> Result<(), VaultError> {
+    let parts: Vec<String> = Path::new(rel)
+        .components()
+        .filter_map(|c| match c {
+            Component::Normal(n) => Some(n.to_string_lossy().into_owned()),
+            _ => None,
+        })
+        .collect();
+    if parts.first().is_some_and(|f| f.eq_ignore_ascii_case(".skaldleaf")) && parts.join("/") != MARKER {
+        return Err(VaultError::OutsideVault);
+    }
+    Ok(())
 }
 
 /// Writes through a hidden temp file in the same folder, then renames it into place,
@@ -277,5 +337,56 @@ mod tests {
         let ok = t.path().join("Tin Crown.fountain");
         fs::write(&ok, "INT. CARNIVAL - NIGHT\n").unwrap();
         assert_eq!(read_import(&ok).unwrap(), ("Tin Crown.fountain".to_string(), "INT. CARNIVAL - NIGHT\n".to_string()));
+    }
+
+    #[test]
+    fn create_vault_refuses_inside_another_vault() {
+        let t = tempfile::tempdir().unwrap();
+        let notes = t.path().join("notes");
+        fs::create_dir_all(notes.join(".obsidian")).unwrap();
+        fs::write(notes.join("idea.md"), "mine").unwrap();
+        for target in [notes.join("My Stories"), notes.join("Projects/My Stories"), notes.clone()] {
+            assert!(matches!(create_vault(&target), Err(VaultError::InsideVault)), "{target:?}");
+        }
+        let mut names: Vec<_> = fs::read_dir(&notes).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        names.sort();
+        assert_eq!(names, vec![".obsidian", "idea.md"]);
+
+        let other = t.path().join("other");
+        marker(&other);
+        assert!(matches!(create_vault(&other.join("New")), Err(VaultError::InsideVault)));
+        assert!(!other.join("New").exists());
+
+        assert!(create_vault(&t.path().join("elsewhere/My Stories")).is_ok());
+    }
+
+    #[test]
+    fn create_vault_refuses_through_a_symlink_into_a_vault() {
+        let t = tempfile::tempdir().unwrap();
+        let notes = t.path().join("notes");
+        fs::create_dir_all(notes.join(".obsidian")).unwrap();
+        std::os::unix::fs::symlink(&notes, t.path().join("shortcut")).unwrap();
+        assert!(matches!(create_vault(&t.path().join("shortcut/My Stories")), Err(VaultError::InsideVault)));
+        assert!(!notes.join("My Stories").exists());
+    }
+
+    #[test]
+    fn absolute_requires_full_paths() {
+        for bad in ["Stories", "./x", "", "/a/../b"] {
+            assert!(matches!(absolute(bad), Err(VaultError::NotAbsolute)), "{bad}");
+        }
+        assert_eq!(absolute("/tmp/x").unwrap(), PathBuf::from("/tmp/x"));
+        let home = std::env::var("HOME").unwrap();
+        assert_eq!(absolute("~/Stories").unwrap(), Path::new(&home).join("Stories"));
+    }
+
+    #[test]
+    fn writable_blocks_the_skaldleaf_folder_except_the_marker() {
+        assert!(writable(MARKER).is_ok());
+        assert!(writable(".obsidian/app.json").is_ok());
+        assert!(writable("Stories/A/A.md").is_ok());
+        for bad in [".skaldleaf/other.json", ".SKALDLEAF/vault.json", "./.skaldleaf/x.md", ".Skaldleaf/versions/a.md"] {
+            assert!(matches!(writable(bad), Err(VaultError::OutsideVault)), "{bad}");
+        }
     }
 }

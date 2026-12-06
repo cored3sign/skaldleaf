@@ -15,6 +15,8 @@ export const MESSAGES = {
   NotEmpty: "That folder isn't empty. Choose an empty folder or a new location so Skaldleaf doesn't mix its files with anything else.",
   NotAVault: "This folder isn't a Skaldleaf vault. Create a new vault, or choose another folder.",
   BadConfig: "This vault's settings file (.skaldleaf/vault.json) can't be read. Check the file, or choose another folder.",
+  InsideVault: "That location is inside another vault (it has an .obsidian or .skaldleaf folder). Choose a location outside it so Skaldleaf doesn't mix its files with anything else.",
+  NotAbsolute: "Type a full path starting with / or ~, or use Choose….",
 };
 
 const missingMessage = (path: string) => `Skaldleaf can't find the vault at ${path}. It may have been moved or renamed.`;
