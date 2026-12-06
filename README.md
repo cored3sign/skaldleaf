@@ -50,7 +50,7 @@ Logos, the app icon, and the banner are in [assets/brand/](assets/brand/). The l
 
 ## Planned stack
 
-A native macOS app built with [Tauri 2](https://tauri.app): React and TypeScript for the interface, and Rust for file access scoped to your vault. See [docs/design.md](docs/design.md).
+Skaldleaf will ship as a downloadable macOS app (`.dmg` on [GitHub Releases](https://github.com/cored3sign/skaldleaf/releases)) that runs offline, with no browser, server, or account. It's built with [Tauri 2](https://tauri.app): a native Mac shell with Rust handling file access scoped to your vault, and an interface written in React and TypeScript, rendered by macOS's built-in WebKit. See [docs/design.md](docs/design.md).
 
 ## Contributing
 
