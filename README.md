@@ -11,7 +11,18 @@ The name joins *skald*, the Norse court poet who carried a people's stories, wit
 
 > **Status: early design.** The interactive prototype runs today with invented sample stories. The macOS app is being built in the open; see [docs/design.md](docs/design.md).
 
-<!-- screenshots -->
+<table>
+<tr>
+<td width="50%"><img src="assets/screenshots/gallery.png" alt="Story gallery: story cards tinted by format, each showing its stage on the route"><br><sub><b>Story gallery.</b> Every idea, tinted by format, with its stage.</sub></td>
+<td width="50%"><img src="assets/screenshots/characters.png" alt="A character linked to a library original, shown beneath the surface: wants, why she matters, backstory"><br><sub><b>The world beneath.</b> A linked library character, beneath the surface.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="assets/screenshots/draft.png" alt="Fountain draft editor beside a formatted screenplay page, with the current scene highlighted"><br><sub><b>Pages in Fountain.</b> Plain-text draft with a live formatted page.</sub></td>
+<td width="50%"><img src="assets/screenshots/universe.png" alt="Universe map on a night chart: three story territories joined by roads to shared characters, places, events, and lore"><br><sub><b>Universes.</b> Shared canon and the stories it travels between.</sub></td>
+</tr>
+</table>
+
+<sub>All stories shown are invented sample data.</sub>
 
 ## What it does
 
