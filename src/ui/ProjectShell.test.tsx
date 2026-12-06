@@ -95,4 +95,24 @@ describe("project shell", () => {
     await user.click(screen.getByRole("button", { name: "All stories" }));
     expect(onBack).toHaveBeenCalled();
   });
+
+  it("a stage that can't be saved says so", async () => {
+    const { fs, user } = renderShell();
+    const button = await screen.findByRole("button", { name: "Complete stage 3" });
+    delete fs.files[SALTGLASS];
+    await user.click(button);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Skaldleaf couldn't save the stage.");
+    expect(screen.getByRole("button", { name: "Complete stage 3" })).toBeEnabled();
+  });
+
+  it("a logline that can't be saved says so and keeps the text", async () => {
+    const { fs, user } = renderShell();
+    const logline = await screen.findByLabelText("Logline");
+    delete fs.files[SALTGLASS];
+    await user.clear(logline);
+    await user.type(logline, "Unsaved words");
+    await user.tab();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Skaldleaf couldn't save the logline.");
+    expect(logline).toHaveValue("Unsaved words");
+  });
 });

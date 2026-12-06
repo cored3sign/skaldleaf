@@ -7,6 +7,8 @@ import { Contours } from "./Contours";
 import { FORMAT_TINTS } from "./formats";
 import { RouteLine } from "./RouteLine";
 
+const detail = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 const SECTIONS = ["Overview", "Story bible", "Characters", "Plotlines", "Scenes", "Draft", "Versions"] as const;
 const AROUND = ["Project notes", "Pipeline checklist", "Submissions"] as const;
 type Section = (typeof SECTIONS)[number] | (typeof AROUND)[number];
@@ -16,6 +18,7 @@ export function ProjectShell({ storyKey, onBack }: { storyKey: string; onBack: (
   const story = stories.find((s) => s.key === storyKey);
   const [section, setSection] = useState<Section>("Overview");
   const [busy, setBusy] = useState(false);
+  const [stageError, setStageError] = useState("");
 
   if (!story) {
     return (
@@ -35,9 +38,12 @@ export function ProjectShell({ storyKey, onBack }: { storyKey: string; onBack: (
   const completeStage = async () => {
     if (!fs || busy) return;
     setBusy(true);
+    setStageError("");
     try {
       await setStage(fs, story, story.stage + 1);
       await refresh();
+    } catch (e) {
+      setStageError(`Skaldleaf couldn't save the stage. ${detail(e)}`);
     } finally {
       setBusy(false);
     }
@@ -69,6 +75,11 @@ export function ProjectShell({ storyKey, onBack }: { storyKey: string; onBack: (
               </button>
             )}
           </div>
+          {stageError && (
+            <p className="error stage-error" role="alert">
+              {stageError}
+            </p>
+          )}
         </div>
       </section>
       <div className="pbody">
@@ -89,15 +100,21 @@ function Overview({ story }: { story: Story }) {
   const { fs, refresh } = useVault();
   const [draft, setDraft] = useState(story.logline);
   const [saved, setSaved] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => setDraft(story.logline), [story.logline]);
 
   const save = async () => {
     const next = draft.trim();
     if (!fs || next === story.logline) return;
-    await setLogline(fs, story, next);
-    await refresh();
-    setSaved("Saved");
+    try {
+      await setLogline(fs, story, next);
+      setError("");
+      await refresh();
+      setSaved("Saved");
+    } catch (e) {
+      setError(`Skaldleaf couldn't save the logline. ${detail(e)}`);
+    }
   };
 
   return (
@@ -124,6 +141,11 @@ function Overview({ story }: { story: Story }) {
       <p className="saved" aria-live="polite">
         {saved}
       </p>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       {story.importedFrom && <p className="sub">{`Imported from ${story.importedFrom}`}</p>}
     </div>
   );
