@@ -24,3 +24,4 @@ artifacts/
 
 # Tauri / build output
 src-tauri/gen/
+*.tsbuildinfo

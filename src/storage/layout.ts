@@ -143,3 +143,15 @@ export function previewTree(l: Layout, stories: string[]): string {
   render(root, 0);
   return lines.join("\n");
 }
+
+/** True for an object with a string pattern for every file kind (e.g. read back from settings). */
+export function isLayout(v: unknown): v is Layout {
+  return !!v && typeof v === "object" && FILE_KINDS.every((k) => typeof (v as Record<string, unknown>)[k] === "string");
+}
+
+/** Parses `.skaldleaf/vault.json`; throws if it isn't a Skaldleaf vault config. */
+export function parseConfig(text: string): VaultConfig {
+  const v = JSON.parse(text) as Partial<VaultConfig>;
+  if (v?.skaldleaf !== 1 || typeof v.name !== "string" || !isLayout(v.layout)) throw new Error("BadConfig: the vault settings file can't be read");
+  return { skaldleaf: 1, name: v.name, layout: v.layout, createdWith: typeof v.createdWith === "string" ? v.createdWith : "" };
+}
