@@ -60,19 +60,26 @@ export interface LayoutIssue {
   message: string;
 }
 
-const PER_STORY: ReadonlySet<FileKind> = new Set(["overview", "bible", "characters", "scenes", "notes", "draft", "assets", "exports"]);
+export const PER_STORY_KINDS: readonly FileKind[] = ["overview", "bible", "characters", "scenes", "notes", "draft", "assets", "exports"];
+const PER_STORY: ReadonlySet<FileKind> = new Set(PER_STORY_KINDS);
 const FOLDERS: ReadonlySet<FileKind> = new Set(["assets", "exports", "library"]);
 
 function ending(kind: FileKind): string {
   return FOLDERS.has(kind) ? "/" : kind === "draft" ? ".fountain" : ".md";
 }
 
+const RESERVED = new Set([".skaldleaf", ".obsidian"]);
+
 function firstIssue(kind: FileKind, p: string): string | null {
   const segments = p.split("/");
   if (!p || p.startsWith("/") || p.startsWith("~") || p.includes("\\") || segments.includes("..")) return "must stay inside the vault";
-  if (segments[0] === ".skaldleaf" || segments[0] === ".obsidian") return "uses a reserved folder";
+  if (segments.some((s) => RESERVED.has(s.toLowerCase()))) return "uses a reserved folder";
+  const named = p.endsWith("/") ? segments.slice(0, -1) : segments;
+  if (named.some((s) => s === "" || s.startsWith("."))) return "folder names can't be empty or start with a dot";
   if (PER_STORY.has(kind) && !p.includes("{story}")) return "needs {story}";
   if (kind === "universe" && !p.includes("{universe}")) return "needs {universe}";
+  if (kind !== "universe" && p.includes("{universe}")) return "can't use {universe}";
+  if (!PER_STORY.has(kind) && p.includes("{story}")) return "can't use {story}";
   const end = ending(kind);
   if (!p.endsWith(end)) return end === "/" ? "folders must end with /" : `must end with ${end}`;
   return null;
@@ -81,19 +88,51 @@ function firstIssue(kind: FileKind, p: string): string | null {
 /** One issue at most per kind, most fundamental first. */
 export function validateLayout(l: Layout): LayoutIssue[] {
   const issues: LayoutIssue[] = [];
-  const seen = new Map<string, FileKind>();
+  const valid: [FileKind, string][] = [];
+  const sample = { story: "Sample", universe: "Sample" };
   for (const kind of FILE_KINDS) {
     const message = firstIssue(kind, l[kind]);
     if (message) {
       issues.push({ kind, message });
       continue;
     }
-    const path = resolvePath(l, kind, { story: "Sample", universe: "Sample" }).toLowerCase();
-    const other = seen.get(path);
-    if (other) issues.push({ kind, message: `same file as ${KIND_LABELS[other]}` });
-    else seen.set(path, kind);
+    const path = resolvePath(l, kind, sample);
+    const lower = path.toLowerCase();
+    const isFile = (q: string) => !q.endsWith("/");
+    const same = valid.find(([, q]) => q.toLowerCase() === lower);
+    const nested = valid.find(([, q]) => {
+      const ql = q.toLowerCase();
+      return (isFile(path) && ql.startsWith(`${lower}/`)) || (isFile(q) && lower.startsWith(`${ql}/`));
+    });
+    if (same) issues.push({ kind, message: `same file as ${KIND_LABELS[same[0]]}` });
+    else if (nested) issues.push({ kind, message: `conflicts with ${KIND_LABELS[nested[0]]}` });
+    else valid.push([kind, path]);
   }
-  return issues;
+  // Another file must never look like some story's overview, or it would be listed as a story.
+  if (!issues.some((i) => i.kind === "overview")) {
+    const overview = overviewMatcher(l);
+    for (const [kind, path] of valid) {
+      if (kind !== "overview" && !path.endsWith("/") && overview.test(path)) issues.push({ kind, message: "could be read as a story overview" });
+    }
+  }
+  return issues.sort((a, b) => FILE_KINDS.indexOf(a.kind) - FILE_KINDS.indexOf(b.kind));
+}
+
+/** The overview pattern as a regex; the first {story} captures the key, repeats must match it. */
+export function overviewMatcher(layout: Layout): RegExp {
+  let first = true;
+  const src = layout.overview
+    .split(/(\{story\})/)
+    .map((part) => {
+      if (part !== "{story}") return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (first) {
+        first = false;
+        return "([^/]+)";
+      }
+      return "\\1";
+    })
+    .join("");
+  return new RegExp(`^${src}$`);
 }
 
 export function resolvePath(l: Layout, kind: FileKind, vars: { story?: string; universe?: string }): string {

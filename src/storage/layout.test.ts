@@ -34,6 +34,30 @@ describe("layout templates", () => {
     expect(validateLayout(by({ bible: PRESETS.byStory.overview }))).toEqual([{ kind: "bible", message: "same file as Story overview" }]);
   });
 
+  it("validateLayout flags reserved, hidden, and empty folder names anywhere", () => {
+    const reserved = [{ kind: "notes", message: "uses a reserved folder" }];
+    expect(validateLayout(by({ notes: "./.skaldleaf/{story}.md" }))).toEqual(reserved);
+    expect(validateLayout(by({ notes: ".SKALDLEAF/{story}.md" }))).toEqual(reserved);
+    expect(validateLayout(by({ notes: "Stories/.Obsidian/{story}.md" }))).toEqual(reserved);
+    const hidden = (kind: "overview" | "notes") => [{ kind, message: "folder names can't be empty or start with a dot" }];
+    expect(validateLayout(by({ overview: ".hidden/{story}/{story}.md" }))).toEqual(hidden("overview"));
+    expect(validateLayout(by({ notes: "Stories/./{story}.md" }))).toEqual(hidden("notes"));
+    expect(validateLayout(by({ notes: "Stories//{story}.md" }))).toEqual(hidden("notes"));
+    expect(validateLayout(by({ notes: "Stories/{story}/.md" }))).toEqual(hidden("notes"));
+  });
+
+  it("validateLayout flags variables in the wrong pattern", () => {
+    expect(validateLayout(by({ overview: "Universes/{universe}/{story}.md" }))).toEqual([{ kind: "overview", message: "can't use {universe}" }]);
+    expect(validateLayout(by({ library: "Library/{story}/" }))).toEqual([{ kind: "library", message: "can't use {story}" }]);
+    expect(validateLayout(by({ universe: "Universes/{story}/{universe}.md" }))).toEqual([{ kind: "universe", message: "can't use {story}" }]);
+  });
+
+  it("validateLayout flags a file used as a folder and files that read as overviews", () => {
+    const byType = (patch: Partial<Layout>): Layout => ({ ...PRESETS.byType, ...patch });
+    expect(validateLayout(byType({ assets: "Stories/{story}.md/" }))).toEqual([{ kind: "assets", message: "conflicts with Story overview" }]);
+    expect(validateLayout(byType({ notes: "Stories/{story} Notes.md" }))).toEqual([{ kind: "notes", message: "could be read as a story overview" }]);
+  });
+
   it("previewTree lists per-story files and shared folders", () => {
     const tree = previewTree(PRESETS.byStory, ["The Lighthouse Ledger", "Saltglass"]).split("\n");
     for (const line of ["Stories/", "  Saltglass/", "    Saltglass.md", "    Saltglass.fountain", "    Assets/", "  The Lighthouse Ledger/", "Library/", "Universes/"]) {

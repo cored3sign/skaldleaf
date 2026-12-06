@@ -93,4 +93,13 @@ describe("stories", () => {
     await expect(fs.write("../x.md", "")).rejects.toThrow(/OutsideVault/);
     await expect(fs.write("/tmp/x.md", "")).rejects.toThrow(/OutsideVault/);
   });
+
+  it("createStory never lets an overview share a path with another story file", async () => {
+    const fs = new MemoryFs(sampleFiles());
+    const notes = await createStory(fs, PRESETS.byStory, { title: "Notes", format: "film", form: "Short" });
+    expect(notes.key).toBe("Notes 2");
+    expect(notes.path).toBe("Stories/Notes 2/Notes 2.md");
+    expect((await createStory(fs, PRESETS.byStory, { title: "bible", format: "film", form: "Short" })).key).toBe("bible 2");
+    expect((await createStory(fs, PRESETS.byType, { title: "Notes", format: "film", form: "Short" })).key).toBe("Notes");
+  });
 });

@@ -2,7 +2,7 @@ import { FORMS, isFormat, type Format } from "../domain/pipeline";
 import type { Story, StoryProblem } from "../domain/types";
 import { parseNote, stringifyNote, updateFrontmatter } from "./frontmatter";
 import type { VaultFs } from "./fs";
-import { resolvePath, type FileKind, type Layout } from "./layout";
+import { overviewMatcher, PER_STORY_KINDS, resolvePath, type FileKind, type Layout } from "./layout";
 import { safeName } from "./names";
 
 const BODY = "## Synopsis\n\n## Notes\n";
@@ -11,23 +11,6 @@ const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
-
-/** The overview pattern as a regex; the first {story} captures the key, repeats must match it. */
-function overviewMatcher(layout: Layout): RegExp {
-  let first = true;
-  const src = layout.overview
-    .split(/(\{story\})/)
-    .map((part) => {
-      if (part !== "{story}") return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      if (first) {
-        first = false;
-        return "([^/]+)";
-      }
-      return "\\1";
-    })
-    .join("");
-  return new RegExp(`^${src}$`);
-}
 
 export async function listStories(fs: VaultFs, layout: Layout): Promise<{ stories: Story[]; problems: StoryProblem[] }> {
   const match = overviewMatcher(layout);
@@ -78,7 +61,17 @@ export interface NewStory {
 /** Writes exactly one file: the story's overview note. */
 export async function createStory(fs: VaultFs, layout: Layout, input: NewStory): Promise<Story> {
   const { stories } = await listStories(fs, layout);
-  const key = safeName(input.title, new Set(stories.map((s) => s.key)));
+  const taken = new Set(stories.map((s) => s.key));
+  // In some layouts a title like "Notes" would put the overview at the same path as another story file.
+  const clashes = (k: string) => {
+    const overview = resolvePath(layout, "overview", { story: k }).toLowerCase();
+    return PER_STORY_KINDS.some((kind) => kind !== "overview" && resolvePath(layout, kind, { story: k }).toLowerCase() === overview);
+  };
+  let key = safeName(input.title, taken);
+  while (clashes(key)) {
+    taken.add(key);
+    key = safeName(input.title, taken);
+  }
   const path = resolvePath(layout, "overview", { story: key });
   const title = input.title.trim() || key;
   const data: Record<string, unknown> = { skaldleaf: "story", title, format: input.format, form: input.form, stage: 1, logline: input.logline ?? "" };
