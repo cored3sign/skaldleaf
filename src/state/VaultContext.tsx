@@ -80,26 +80,33 @@ export function VaultProvider({ children, initialFs, initialConfig }: { children
 
   const openPath = useCallback(
     async (dir: string, fromRecent: boolean): Promise<boolean> => {
+      let info: VaultInfo;
       try {
-        const info = await invoke<VaultInfo>("vault_open", { dir });
-        const fs = new TauriFs();
-        let config: VaultConfig;
-        try {
-          config = parseConfig(await fs.read(CONFIG_PATH));
-        } catch {
-          await invoke("vault_close").catch(() => undefined);
-          throw new Error("BadConfig");
-        }
-        await addRecent(info.path);
-        await syncRecent();
-        await show(fs, config);
-        return true;
+        info = await invoke<VaultInfo>("vault_open", { dir });
       } catch (e) {
+        // Only a failed open decides that a recent vault is missing.
         const notFound = String(e instanceof Error ? e.message : e).startsWith("NotFound");
         if (fromRecent && notFound) setState({ status: "missing", missingPath: dir, ...EMPTY });
         else setState((s) => ({ ...s, status: s.status === "loading" ? "welcome" : s.status, error: messageFor(e) }));
         return false;
       }
+      const fs = new TauriFs();
+      let config: VaultConfig;
+      try {
+        config = parseConfig(await fs.read(CONFIG_PATH));
+      } catch {
+        await invoke("vault_close").catch(() => undefined);
+        setState((s) => ({ ...s, status: s.status === "loading" ? "welcome" : s.status, error: MESSAGES.BadConfig }));
+        return false;
+      }
+      await addRecent(info.path);
+      await syncRecent();
+      try {
+        await show(fs, config);
+      } catch (e) {
+        setState({ status: "open", fs, config, ...EMPTY, error: messageFor(e) });
+      }
+      return true;
     },
     [show, syncRecent],
   );

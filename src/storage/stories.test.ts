@@ -102,4 +102,16 @@ describe("stories", () => {
     expect((await createStory(fs, PRESETS.byStory, { title: "bible", format: "film", form: "Short" })).key).toBe("bible 2");
     expect((await createStory(fs, PRESETS.byType, { title: "Notes", format: "film", form: "Short" })).key).toBe("Notes");
   });
+
+  it("listStories reports a file it can't read and lists the rest", async () => {
+    const fs = new MemoryFs(sampleFiles());
+    const read = fs.read.bind(fs);
+    fs.read = async (rel: string) => {
+      if (rel === "Stories/Saltglass/Saltglass.md") throw "Io: stream did not contain valid UTF-8";
+      return read(rel);
+    };
+    const { stories, problems } = await listStories(fs, PRESETS.byStory);
+    expect(stories.map((s) => s.title)).toEqual(["Lanternfall", "The Lighthouse Ledger"]);
+    expect(problems).toEqual([{ path: "Stories/Saltglass/Saltglass.md", reason: "can't be read" }]);
+  });
 });

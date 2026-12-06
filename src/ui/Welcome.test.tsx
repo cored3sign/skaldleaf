@@ -68,4 +68,20 @@ describe("welcome", () => {
     expect(await screen.findByRole("heading", { name: "Start a Skaldleaf vault" })).toBeInTheDocument();
     expect(storeData.get("recent")).toEqual(["/tmp/Other"]);
   });
+
+  it("a vault that opens but can't be listed shows an error, not the relink screen", async () => {
+    storeData.set("recent", ["/tmp/Harbor Stories"]);
+    mockCommands({
+      vault_open: ({ dir }) => ({ path: dir, name: "Harbor Stories" }),
+      vault_read: ({ rel }) => files[String(rel)],
+      vault_list: () => {
+        throw "NotFound: the folder or file does not exist";
+      },
+    });
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("NotFound");
+    expect(screen.getByRole("heading", { name: "Your stories" })).toBeInTheDocument();
+    expect(screen.queryByText(/can't find the vault/)).not.toBeInTheDocument();
+    expect(storeData.get("recent")).toEqual(["/tmp/Harbor Stories"]);
+  });
 });

@@ -43,6 +43,11 @@ function Shell() {
         )}
       </TopBar>
       <main id="app">
+        {vault.status === "open" && vault.error && (
+          <p className="error banner" role="alert">
+            {vault.error}
+          </p>
+        )}
         {vault.status === "welcome" && <Welcome />}
         {vault.status === "setup" && <SetupVault />}
         {vault.status === "missing" && <MissingVault />}

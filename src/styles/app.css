@@ -164,3 +164,4 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .import-rows input, .import-rows select { min-height: 34px; padding: 0 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--card); }
 .import-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px var(--page); color: var(--ink2); }
 .import-rows li.import-problem { display: block; font-size: 14px; color: var(--route); }
+.error.banner { max-width: 1296px; margin: 20px auto 0; }

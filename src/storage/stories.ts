@@ -19,7 +19,14 @@ export async function listStories(fs: VaultFs, layout: Layout): Promise<{ storie
   for (const path of await fs.list("", ["md"])) {
     const m = match.exec(path);
     if (!m) continue;
-    const note = parseNote(await fs.read(path));
+    let text: string;
+    try {
+      text = await fs.read(path);
+    } catch {
+      problems.push({ path, reason: "can't be read" });
+      continue;
+    }
+    const note = parseNote(text);
     if (!note.hasFrontmatter) {
       problems.push({ path, reason: "missing frontmatter" });
       continue;
