@@ -72,7 +72,8 @@ describe("vault setup", () => {
     const user = await openSetup();
     await user.type(screen.getByLabelText("Location"), "/tmp/vaults");
     await user.click(screen.getByRole("button", { name: "Create vault" }));
-    expect(await screen.findByRole("heading", { name: "Harbor Stories" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Your stories" })).toBeInTheDocument();
+    expect(within(screen.getByRole("banner")).getByText("Harbor Stories")).toBeInTheDocument();
     const writes = callsTo("vault_write");
     expect(writes.map((w) => w.rel)).toEqual([".skaldleaf/vault.json", ".obsidian/app.json"]);
     const config = JSON.parse(String(writes[0].contents));
@@ -86,7 +87,7 @@ describe("vault setup", () => {
     await user.type(screen.getByLabelText("Location"), "/tmp/vaults");
     await user.click(screen.getByRole("checkbox", { name: "Show Fountain files in Obsidian" }));
     await user.click(screen.getByRole("button", { name: "Create vault" }));
-    await screen.findByRole("heading", { name: "Harbor Stories" });
+    await screen.findByRole("heading", { name: "Your stories" });
     expect(callsTo("vault_write").map((w) => w.rel)).toEqual([".skaldleaf/vault.json"]);
   });
 

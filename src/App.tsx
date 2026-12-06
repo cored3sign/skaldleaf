@@ -1,6 +1,7 @@
 import type { VaultFs } from "./storage/fs";
 import type { VaultConfig } from "./storage/layout";
 import { useVault, VaultProvider } from "./state/VaultContext";
+import { Gallery } from "./ui/Gallery";
 import { SetupVault } from "./ui/SetupVault";
 import { TopBar } from "./ui/TopBar";
 import { MissingVault, Welcome } from "./ui/Welcome";
@@ -18,6 +19,7 @@ function Shell() {
   return (
     <>
       <TopBar>
+        {vault.status === "open" && vault.config && <span className="vault-name">{vault.config.name}</span>}
         {vault.status === "open" && (
           <button type="button" className="bar-btn" onClick={() => void vault.closeVault()}>
             Switch vault
@@ -28,17 +30,7 @@ function Shell() {
         {vault.status === "welcome" && <Welcome />}
         {vault.status === "setup" && <SetupVault />}
         {vault.status === "missing" && <MissingVault />}
-        {vault.status === "open" && vault.config && (
-          // Replaced by the gallery in Task 7.
-          <section className="vault-open">
-            <h1>{vault.config.name}</h1>
-            <ul>
-              {vault.stories.map((s) => (
-                <li key={s.path}>{s.title}</li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {vault.status === "open" && <Gallery onOpen={() => undefined} />}
       </main>
     </>
   );

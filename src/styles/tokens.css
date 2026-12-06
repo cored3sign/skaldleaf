@@ -3,7 +3,8 @@
   --paper: #f4f6f5; --card: #ffffff; --ink: #1b2b34; --ink2: #4a5c66; --ink3: #71838c; --rule: #d3dbde;
   --sea: #9cc3d5; --sea-d: #2e6a86; --route: #c2412d; --route-soft: #f3d6cf;
   --film: #e9b8b0; --film-d: #b9675b; --book: #e6c873; --book-d: #a8821f; --game: #a9c99a; --game-d: #4f7d40;
-  --bar: #1b2b34; --bar-ink: #eef3f4;
+  --bar: #1b2b34;
+  --shadow: 0 1px 2px rgba(27, 43, 52, .08), 0 8px 24px -12px rgba(27, 43, 52, .28); --bar-ink: #eef3f4;
   --story: "Newsreader Variable", Georgia, serif;
   --ui: "Barlow Semi Condensed", "Helvetica Neue", Arial, sans-serif;
   --page: "Courier Prime", "Courier New", monospace;

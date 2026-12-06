@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -49,8 +49,8 @@ describe("welcome", () => {
       vault_list: () => Object.keys(files).filter((p) => !p.startsWith(".")),
     });
     render(<App />);
-    expect(await screen.findByRole("heading", { name: sampleConfig().name })).toBeInTheDocument();
-    expect(await screen.findByText("Saltglass")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Open Saltglass" })).toBeInTheDocument();
+    expect(within(screen.getByRole("banner")).getByText(sampleConfig().name)).toBeInTheDocument();
   });
 
   it("shows relink screen when a recent vault is missing", async () => {

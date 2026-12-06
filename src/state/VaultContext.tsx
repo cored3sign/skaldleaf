@@ -103,6 +103,11 @@ export function VaultProvider({ children, initialFs, initialConfig }: { children
   );
 
   useEffect(() => {
+    if (preset && initialFs && initialConfig) void show(initialFs, initialConfig);
+    // Runs once: the preset vault is fixed for the provider's lifetime.
+  }, []);
+
+  useEffect(() => {
     if (preset || launched.current) return;
     launched.current = true;
     (async () => {
