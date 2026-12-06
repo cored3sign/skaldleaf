@@ -1,12 +1,17 @@
-# Skaldleaf
+<p align="center"><img src="assets/brand/skaldleaf-banner.jpg" alt="Skaldleaf: a line drawing of a world tree, a longship, and runestones flowing into open books, manuscript pages, and a map of connected threads." width="100%"></p>
 
-**A local story studio for building worlds and the drafts that come out of them.**
+<p align="center"><b>From scattered story ideas to drafts you can send out.</b><br>
+A free, open-source story studio for macOS: screenplays first, then novels and game narratives.</p>
 
-Skaldleaf takes story ideas from rough notes to drafts you can submit. It covers screenplays first, then books and game narratives. Each format follows its own industry process, and every project can share characters, places, and lore with your other projects.
+<p align="center"><a href="https://cored3sign.github.io/skaldleaf/">Website</a> &nbsp;·&nbsp; <a href="https://cored3sign.github.io/skaldleaf/prototype/">Try the prototype</a> &nbsp;·&nbsp; <a href="docs/design.md">Design</a> &nbsp;·&nbsp; <a href="LICENSE">MIT license</a></p>
+
+Skaldleaf walks each story idea through its format's real industry process, and it keeps the world beneath every story (characters, motives, places, lore) in plain files in your own vault. Stories in different formats can share characters, places, and lore.
 
 The name joins *skald*, the Norse court poet who carried a people's stories, with *leaf*, the page they end up on.
 
-> **Status: early design.** This repository holds the design draft, an interactive prototype that uses invented sample stories, and the privacy tooling. The macOS app hasn't been scaffolded yet. See [docs/design.md](docs/design.md).
+> **Status: early design.** The interactive prototype runs today with invented sample stories. The macOS app is being built in the open; see [docs/design.md](docs/design.md).
+
+<!-- screenshots -->
 
 ## What it does
 
@@ -20,13 +25,17 @@ The name joins *skald*, the Norse court poet who carried a people's stories, wit
 
 ## Try the prototype
 
-The prototype is a single HTML file and runs offline:
+Open it [in your browser](https://cored3sign.github.io/skaldleaf/prototype/), or run it locally. It's a single HTML file:
 
 ```sh
 open prototype/index.html
 ```
 
-All of its stories, characters, and dialogue are invented sample data.
+All of its stories, characters, and dialogue are invented sample data. Any view can be linked directly, for example `prototype/index.html#view=universe&theme=night`.
+
+## Brand assets
+
+Logos, the app icon, and the banner are in [assets/brand/](assets/brand/). The lockup, mark, and stacked logo each come in ink and light versions (`-light`, for dark backgrounds).
 
 ## Planned stack
 

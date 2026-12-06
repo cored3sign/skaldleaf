@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skaldleaf: a story studio for screenplays, books, and game worlds</title>
+<meta name="description" content="Skaldleaf is a free, open-source macOS story studio. It takes story ideas to submission-ready drafts and keeps the world beneath them in plain files in your own vault.">
+<meta property="og:title" content="Skaldleaf">
+<meta property="og:description" content="From scattered story ideas to drafts you can send out. Free and open source.">
+<meta property="og:image" content="assets/brand/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/brand/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Courier+Prime&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<!--
+  Design notes
+  Paper is the banner's own paper so the art sits on the page with no box.
+  Route red is reserved for the survey route that runs down the page: one stake per
+  step of a story's development. The route draws itself as you scroll; nothing else moves.
+  Screenshots load live views of the prototype until PNGs exist in assets/screenshots/.
+-->
+<style>
+:root{
+  --paper:#f6f4f0; --paper-2:#eeebe4; --ink:#1b2b34; --ink-2:#46555d; --ink-3:#6f7d84; --rule:#d9d5cc;
+  --sea:#2e6a86; --route:#c2412d;
+  --film:#e9b8b0; --film-d:#b9675b; --book:#e6c873; --book-d:#a8821f; --game:#a9c99a; --game-d:#4f7d40;
+  --story:"Newsreader",Georgia,serif; --ui:"Barlow Semi Condensed","Helvetica Neue",Arial,sans-serif;
+  --measure:34rem; --gutter:clamp(36px,6vw,88px); --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1.125rem/1.6 var(--story);font-optical-sizing:auto}
+img{max-width:100%;display:block}
+a{color:var(--sea);text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--sea);outline-offset:3px;border-radius:2px}
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:12px;background:var(--ink);color:#fff;padding:8px 12px;z-index:9}
+
+/* ---------- top links ---------- */
+.top{display:flex;justify-content:flex-end;gap:28px;padding:18px clamp(20px,4vw,48px) 0;font:600 1rem/1 var(--ui)}
+.top a{color:var(--ink);text-decoration:none}
+.top a:hover{color:var(--sea)}
+
+/* ---------- hero ---------- */
+.banner{max-width:1600px;margin:4px auto 0;padding:0 clamp(8px,2vw,24px)}
+.banner img{width:100%;height:auto;aspect-ratio:2400/793}
+.intro{max-width:1180px;margin:0 auto;padding:clamp(28px,5vw,56px) clamp(20px,4vw,48px) 0;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:end}
+h1{font:500 clamp(2.4rem,5.4vw,4.4rem)/1.04 var(--story);letter-spacing:-.018em;margin:0;text-wrap:balance}
+.intro p{margin:0 0 .9em;color:var(--ink-2);max-width:var(--measure)}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.btn{display:inline-flex;align-items:center;gap:10px;font:600 1.05rem/1 var(--ui);padding:14px 20px;border-radius:999px;text-decoration:none;border:1.5px solid var(--ink);color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.primary:hover{background:#26404d}
+.btn:not(.primary):hover{background:var(--paper-2)}
+.status{font:500 .98rem/1.45 var(--ui);color:var(--ink-3);margin-top:18px!important}
+
+/* ---------- the route ---------- */
+.route{max-width:1180px;margin:clamp(56px,9vw,120px) auto 0;padding:0 clamp(20px,4vw,48px)}
+.stop{position:relative;padding:0 0 clamp(72px,10vw,128px) var(--gutter);view-timeline:--stop block}
+.stop::before,.stop::after{content:"";position:absolute;left:calc(var(--gutter)/2 - 1.5px);top:14px;bottom:0;width:3px;border-radius:2px}
+.stop::before{background:repeating-linear-gradient(var(--rule) 0 7px,transparent 7px 13px)}
+.stop::after{background:var(--route);transform-origin:top}
+.stop:last-child::before,.stop:last-child::after{bottom:auto;height:0}
+.stake{position:absolute;left:calc(var(--gutter)/2 - 11px);top:3px;width:22px;height:22px;border-radius:50%;border:3px solid var(--route);background:var(--paper)}
+.stake::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--route)}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion:no-preference){
+    .stop::after{animation:draw linear both;animation-timeline:--stop;animation-range:entry 35% exit 35%}
+    .stake::after{animation:plant linear both;animation-timeline:--stop;animation-range:entry 25% entry 45%}
+  }
+}
+@keyframes draw{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes plant{from{transform:scale(0)}to{transform:scale(1)}}
+
+.step{font:600 1rem/1 var(--ui);color:var(--route);margin:0 0 10px;padding-top:4px}
+h2{font:500 clamp(1.9rem,3.4vw,2.7rem)/1.1 var(--story);letter-spacing:-.012em;margin:0 0 .45em;max-width:22ch;text-wrap:balance}
+.stop>p,.copy p{max-width:var(--measure);color:var(--ink-2);margin:0 0 1em}
+.split{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr);gap:clamp(24px,4vw,56px);align-items:start}
+.split.flip{grid-template-columns:minmax(0,1.6fr) minmax(0,.9fr)}
+.split.flip .copy{order:2}
+
+/* ---------- screenshots ---------- */
+.shot{margin:0}
+.window{border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 1px 0 rgba(27,43,52,.08),0 18px 50px -18px rgba(27,43,52,.38);border:1px solid #d6d9d8}
+.titlebar{height:30px;display:flex;align-items:center;gap:7px;padding:0 12px;background:#e9ecec;border-bottom:1px solid #d6d9d8}
+.titlebar i{width:11px;height:11px;border-radius:50%;background:#cfd4d4}
+.titlebar span{margin-left:auto;margin-right:auto;font:600 .82rem/1 var(--ui);color:var(--ink-3);transform:translateX(-18px)}
+.viewport{position:relative;aspect-ratio:1440/900;overflow:hidden;background:#f4f6f5}
+.viewport img{width:100%;height:100%;object-fit:cover;object-position:top left}
+.viewport iframe{position:absolute;top:0;left:0;width:1440px;height:900px;border:0;transform-origin:0 0;transform:scale(var(--s,.5));pointer-events:none}
+.shot figcaption{font:500 .98rem/1.45 var(--ui);color:var(--ink-3);margin-top:12px}
+.shot figcaption a{font-weight:600}
+
+/* ---------- pipelines ---------- */
+.pipes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,36px);margin-top:28px}
+.pipe h3{font:600 1.15rem/1.2 var(--ui);margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.pipe h3::before{content:"";width:14px;height:14px;border-radius:3px;background:var(--tint)}
+.pipe ol{list-style:none;margin:0;padding:0;counter-reset:s;position:relative}
+.pipe ol::before{content:"";position:absolute;left:10px;top:12px;bottom:12px;width:2px;background:var(--tint-d);opacity:.35}
+.pipe li{counter-increment:s;position:relative;padding:6px 0 6px 34px;font:500 1.04rem/1.3 var(--ui);color:var(--ink)}
+.pipe li::before{content:counter(s);position:absolute;left:0;top:4px;width:22px;height:22px;border-radius:50%;background:var(--paper);border:2px solid var(--tint-d);font:600 .78rem/18px var(--ui);text-align:center;color:var(--tint-d)}
+.pipe.film{--tint:var(--film);--tint-d:var(--film-d)}.pipe.book{--tint:var(--book);--tint-d:var(--book-d)}.pipe.game{--tint:var(--game);--tint-d:var(--game-d)}
+.after{margin-top:28px!important}
+
+/* ---------- vault ---------- */
+.tree{margin:0;background:var(--ink);color:#d8e3e7;border-radius:12px;padding:22px 24px;font:400 .92rem/1.65 ui-monospace,"SF Mono",Menlo,monospace;overflow-x:auto}
+.tree b{color:#fff;font-weight:600}.tree em{font-style:normal;color:#8fb0bf}
+
+/* ---------- close ---------- */
+.close{background:var(--ink);color:#e9eff1;margin-top:clamp(24px,4vw,48px)}
+.close .in{max-width:1180px;margin:0 auto;padding:clamp(56px,8vw,96px) clamp(20px,4vw,48px);display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:48px;align-items:center}
+.close h2{color:#fff}
+.close p{color:#b9c9d0;max-width:var(--measure);margin:0 0 1em}
+.close a{color:#9cc3d5}
+.close .btn{border-color:#e9eff1;color:#e9eff1}
+.close .btn.primary{background:#e9eff1;color:var(--ink)}
+.close .btn.primary:hover{background:#fff}
+.close .btn:not(.primary):hover{background:rgba(255,255,255,.08)}
+.close .mark{width:min(260px,60%);justify-self:end;opacity:.95}
+footer{background:var(--ink);color:#8fa3ad;font:500 .95rem/1.5 var(--ui);border-top:1px solid #2a3f4b}
+footer .in{max-width:1180px;margin:0 auto;padding:22px clamp(20px,4vw,48px);display:flex;flex-wrap:wrap;gap:8px 28px}
+footer a{color:#b9c9d0}
+
+@media (max-width:900px){
+  .intro,.split,.split.flip,.close .in{grid-template-columns:1fr}
+  .split.flip .copy{order:0}
+  .pipes{grid-template-columns:1fr}
+  .close .mark{justify-self:start;width:180px}
+  .titlebar span{display:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="top" aria-label="Site">
+  <a href="prototype/index.html">Prototype</a>
+  <a href="https://github.com/cored3sign/skaldleaf/blob/main/docs/design.md">Design</a>
+  <a href="https://github.com/cored3sign/skaldleaf">GitHub</a>
+</nav>
+
+<header>
+  <div class="banner"><img src="assets/brand/skaldleaf-banner.jpg" width="2400" height="793" alt="Skaldleaf. A line drawing of a world tree, mountains, runestones, and a longship on a river, flowing into open books, manuscript pages, and a map of connected threads."></div>
+  <div class="intro">
+    <h1>From scattered story ideas to drafts you can send out.</h1>
+    <div>
+      <p>Skaldleaf is a free, open-source story studio for macOS. It walks each idea through its format’s real industry process, starting with screenplays, then novels and game narratives. It also keeps the world beneath every story in plain files in your own vault.</p>
+      <div class="actions">
+        <a class="btn primary" href="prototype/index.html">Try the prototype</a>
+        <a class="btn" href="https://github.com/cored3sign/skaldleaf">View on GitHub</a>
+      </div>
+      <p class="status">Early design. The prototype runs today with sample stories, and the macOS app is being built in the open.</p>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="route">
+
+  <section class="stop" aria-labelledby="s1">
+    <span class="stake" aria-hidden="true"></span>
+    <p class="step">The idea</p>
+    <div class="split">
+      <div class="copy">
+        <h2 id="s1">See every story you’re carrying</h2>
+        <p>Ideas already in your vault come in as stories, linked to the original notes instead of copied. Each one sits on the map, tinted by format, so you can see at a glance where it stands on its route to a draft.</p>
+      </div>
+      <figure class="shot" data-shot="gallery" data-view="view=gallery">
+        <div class="window"><div class="titlebar" aria-hidden="true"><i></i><i></i><i></i><span>Skaldleaf</span></div><div class="viewport"></div></div>
+        <figcaption>The story gallery. Film and TV, books, and games, each with its stage. <a href="prototype/index.html#view=gallery">Open this view</a></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="stop" aria-labelledby="s2">
+    <span class="stake" aria-hidden="true"></span>
+    <p class="step">The world beneath</p>
+    <div class="split flip">
+      <div class="copy">
+        <h2 id="s2">Write down what the audience never sees</h2>
+        <p>Every character and scene has two layers: what’s on the page, and beneath it the motive, wound, and backstory that drive it.</p>
+        <p>Characters can come from your library. Keep one linked, override a detail for this story, or detach it as a one-off. Skaldleaf asks you to note why, so you’ll remember later.</p>
+      </div>
+      <figure class="shot" data-shot="characters" data-view="view=project&amp;story=ledger&amp;tab=characters&amp;layer=beneath">
+        <div class="window"><div class="titlebar" aria-hidden="true"><i></i><i></i><i></i><span>The Lighthouse Ledger</span></div><div class="viewport"></div></div>
+        <figcaption>A linked library character, seen beneath the surface. <a href="prototype/index.html#view=project&amp;story=ledger&amp;tab=characters&amp;layer=beneath">Open this view</a></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="stop" aria-labelledby="s3">
+    <span class="stake" aria-hidden="true"></span>
+    <p class="step">The pages</p>
+    <div class="split">
+      <div class="copy">
+        <h2 id="s3">Write pages in Fountain</h2>
+        <p>Draft in <a href="https://fountain.io">Fountain</a>, the plain-text screenplay format, with the formatted page beside you. The scene you’re writing lights up its scene card. You can save versions as you go and keep an eye on the act-one page budget.</p>
+      </div>
+      <figure class="shot" data-shot="draft" data-view="view=project&amp;story=ledger&amp;tab=draft">
+        <div class="window"><div class="titlebar" aria-hidden="true"><i></i><i></i><i></i><span>The Lighthouse Ledger</span></div><div class="viewport"></div></div>
+        <figcaption>The draft editor, with the live page and the scene card. <a href="prototype/index.html#view=project&amp;story=ledger&amp;tab=draft">Open this view</a></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="stop" aria-labelledby="s4">
+    <span class="stake" aria-hidden="true"></span>
+    <p class="step">The shared world</p>
+    <div class="split flip">
+      <div class="copy">
+        <h2 id="s4">Let stories share a world</h2>
+        <p>Keep your canon of characters, places, events, and rules on a universe map. Follow a road from any of them to every story it appears in, and see how each story uses it.</p>
+        <p>A novel and a game can grow from the same root and still be developed with their own tools.</p>
+      </div>
+      <figure class="shot" data-shot="universe" data-view="view=universe&amp;theme=night">
+        <div class="window"><div class="titlebar" aria-hidden="true"><i></i><i></i><i></i><span>Universes</span></div><div class="viewport"></div></div>
+        <figcaption>A universe on the night chart theme. <a href="prototype/index.html#view=universe&amp;theme=night">Open this view</a></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="stop" aria-labelledby="s5">
+    <span class="stake" aria-hidden="true"></span>
+    <p class="step">The submission</p>
+    <h2 id="s5">Know the next step, all the way to submission</h2>
+    <p>Each format follows its own industry process. Every stage comes with tasks that explain why the task matters, how to do it, and what done looks like.</p>
+    <div class="pipes">
+      <div class="pipe film"><h3>Film &amp; TV</h3><ol><li>Story foundation</li><li>Characters &amp; theme</li><li>Structure &amp; treatment</li><li>First draft</li><li>Feedback &amp; rewrites</li><li>Protect your work</li><li>Pitch package</li><li>Send it out</li></ol></div>
+      <div class="pipe book"><h3>Books</h3><ol><li>Premise</li><li>Characters &amp; world</li><li>Outline</li><li>Manuscript draft</li><li>Revision &amp; beta readers</li><li>Edit &amp; proofread</li><li>Query package</li><li>Agent submissions</li></ol></div>
+      <div class="pipe game"><h3>Games</h3><ol><li>Concept</li><li>World &amp; characters</li><li>Narrative design doc</li><li>Branching script</li><li>Playtest &amp; revise</li><li>Polish</li><li>Pitch deck</li><li>Publisher pitch</li></ol></div>
+    </div>
+    <p class="after">A submissions tracker records where each draft went, what came back, and when to follow up.</p>
+  </section>
+
+  <section class="stop" aria-labelledby="s6">
+    <span class="stake" aria-hidden="true"></span>
+    <p class="step">Your files</p>
+    <div class="split">
+      <div class="copy">
+        <h2 id="s6">Your vault is the database</h2>
+        <p>Skaldleaf reads and writes Markdown and Fountain files in one folder of your <a href="https://obsidian.md">Obsidian</a> vault, or any folder of Markdown. Wikilinks connect everything, so your story world shows up in your graph.</p>
+        <p>There’s no account, no cloud, and no telemetry. If you stop using Skaldleaf, every word is still yours, in files you can open anywhere.</p>
+      </div>
+<pre class="tree" aria-label="Example vault folder"><b>Skaldleaf/</b>
+  <b>Stories/</b>The Lighthouse Ledger/
+    The Lighthouse Ledger.md   <em>logline, stage, format</em>
+    Bible.md
+    Characters/Inspector Vell.md  <em>linked, 1 override</em>
+    Scenes/02 Lamp room.md
+    Draft/The Lighthouse Ledger.fountain
+    Versions/
+  <b>Library/</b>Characters/The Smiling Auditor.md
+  <b>Universes/</b>Weather Bureau/The Tidewarden.md</pre>
+    </div>
+  </section>
+</main>
+
+<section class="close" aria-labelledby="s7">
+  <div class="in">
+    <div>
+      <h2 id="s7">Built in the open</h2>
+      <p>Skaldleaf is MIT-licensed and in early design. Try the prototype, read the design, or star the repository to follow along as the macOS app takes shape.</p>
+      <p>Contributions are welcome. One rule comes first: use invented sample stories only, never real unpublished work. The repository’s privacy guard checks every commit for it.</p>
+      <div class="actions">
+        <a class="btn primary" href="prototype/index.html">Try the prototype</a>
+        <a class="btn" href="https://github.com/cored3sign/skaldleaf">Star on GitHub</a>
+      </div>
+    </div>
+    <img class="mark" src="assets/brand/skaldleaf-stacked-light.png" width="1313" height="798" alt="Skaldleaf">
+  </div>
+</section>
+<footer><div class="in">
+  <span>Skaldleaf is free software under the <a href="https://github.com/cored3sign/skaldleaf/blob/main/LICENSE">MIT license</a>.</span>
+  <a href="https://github.com/cored3sign/skaldleaf/blob/main/docs/design.md">Design</a>
+  <a href="https://github.com/cored3sign/skaldleaf/blob/main/docs/privacy-guard.md">Privacy guard</a>
+  <a href="https://github.com/cored3sign/skaldleaf/blob/main/AGENTS.md">Contributing</a>
+</div></footer>
+
+<script>
+/* Screenshots: use assets/screenshots/<name>.png when it exists; otherwise load the live prototype view. */
+const shots = [...document.querySelectorAll(".shot")];
+const fit = new ResizeObserver(entries => {
+  for (const e of entries) e.target.style.setProperty("--s", e.contentRect.width / 1440);
+});
+for (const fig of shots){
+  const vp = fig.querySelector(".viewport");
+  const img = new Image();
+  img.alt = fig.querySelector("figcaption").firstChild.textContent.trim();
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.onload = () => vp.replaceChildren(img);
+  img.onerror = () => {
+    const f = document.createElement("iframe");
+    f.src = `prototype/index.html#${fig.dataset.view.replace(/&amp;/g, "&")}&motion=calm&tweaks=0`;
+    f.title = img.alt;
+    f.loading = "lazy";
+    f.tabIndex = -1;
+    f.setAttribute("aria-hidden", "true");
+    vp.replaceChildren(f);
+    fit.observe(vp);
+  };
+  img.src = `assets/screenshots/${fig.dataset.shot}.png`;
+}
+</script>
+</body>
+</html>

@@ -52,10 +52,9 @@ button{cursor:pointer}
 /* ---------- top bar ---------- */
 .bar{position:sticky;top:0;z-index:20;height:62px;display:flex;align-items:center;gap:34px;padding:0 32px;background:#1b2b34;color:#eef3f4}
 [data-theme="night"] .bar{background:#081219}
-.logo{display:flex;align-items:center;gap:10px;font-family:var(--story);font-style:italic;font-size:23px;background:none;border:0;color:inherit;padding:0}
+.logo{display:flex;align-items:center;gap:10px;background:none;border:0;color:inherit;padding:0;cursor:pointer}
+.logo .lockup{display:block;height:30px;width:auto}
 .logo svg{width:30px;height:30px}
-.compass .needle{transform-origin:15px 15px;transition:transform .9s var(--ease-spring)}
-.logo:hover .needle{transform:rotate(200deg)}
 .nav{display:flex;gap:4px}
 .nav button{background:none;border:0;padding:8px 14px;border-radius:4px;font-weight:600;color:#b4c4ca;font-size:16px}
 .nav button:hover{color:#fff}
@@ -333,8 +332,7 @@ h1{font-family:var(--story);font-weight:400;font-size:44px;line-height:1;letter-
 <body data-theme="day" data-motion="full">
 <header class="bar">
   <button class="logo" data-go="gallery" aria-label="Skaldleaf, home">
-    <svg class="compass" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="#9cc3d5" stroke-width="1.4"/><g class="needle"><path d="M15 4 L18 15 L15 26 L12 15Z" fill="#c2412d"/><path d="M15 15 L18 15 L15 26 L12 15Z" fill="#eef3f4"/></g></svg>
-    Skaldleaf
+    <img class="lockup" src="../assets/brand/skaldleaf-lockup-light.png" alt="" width="128" height="30">
   </button>
   <nav class="nav" aria-label="Main">
     <button data-go="gallery">Stories</button>
@@ -865,6 +863,20 @@ function selectMark(id){
   if (motionOK()) side.animate([{opacity:0,transform:"translateX(10px)"},{opacity:1,transform:"none"}],{duration:380,easing:"cubic-bezier(.16,1,.3,1)"});
   if (motionOK()) $$("#roads .road").filter(r => r.dataset.m === id).forEach(r => { const len = r.getTotalLength(); r.animate([{strokeDasharray:`${len} ${len}`,strokeDashoffset:len},{strokeDasharray:`${len} ${len}`,strokeDashoffset:0}],{duration:700,easing:"cubic-bezier(.16,1,.3,1)"}); });
 }
+
+/* Deep links, e.g. #view=project&story=ledger&tab=characters&layer=beneath&theme=night&motion=calm&tweaks=0 */
+(function fromHash(){
+  const p = new URLSearchParams(location.hash.slice(1));
+  const pick = (k, ok) => p.has(k) && ok.includes(p.get(k)) ? p.get(k) : null;
+  const v = pick("view", ["gallery","project","library","universe"]); if (v) S.view = v;
+  const st = p.get("story"); if (st && STORIES.some(x => x.id === st)) S.current = st;
+  const tab = pick("tab", ["overview","bible","characters","plotlines","scenes","draft","versions","notes","pipeline","subs"]); if (tab) S.tab = tab;
+  const layer = pick("layer", ["page","beneath"]); if (layer) S.layer = layer;
+  const ch = p.get("char"); if (ch && CHARS.some(x => x.id === ch)) S.char = ch;
+  const th = pick("theme", ["day","night"]); if (th){ document.body.dataset.theme = th; $$("[data-theme-set]").forEach(x => x.setAttribute("aria-pressed", x.dataset.themeSet === th)); }
+  const mo = pick("motion", ["full","calm"]); if (mo){ document.body.dataset.motion = mo; $$("[data-motion-set]").forEach(x => x.setAttribute("aria-pressed", x.dataset.motionSet === mo)); }
+  if (p.get("tweaks") === "0") $("#tweaks").hidden = true;
+})();
 
 render();
 </script>

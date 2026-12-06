@@ -67,7 +67,7 @@ const BUILTIN_ALLOW = new Set(("skaldleaf fountain obsidian markdown screenplay 
   "frontend backend sidebar subnav navbar tooltip dropdown onboarding webview hotkey keybinding wikilink wikilinks " +
   "hmac sha256 utf8 regex stdin stdout stderr boolean lockfile monorepo sqlite cargo serde tokio eslint prettier vitest " +
   "codemirror prosemirror tiptap zustand playwright changelog readme dotfiles baseline " +
-  "backstory bible logline treatment").split(" "));
+  "backstory bible logline treatment nbsp timeline timelines").split(" "));
 // Craft phrases the product itself uses.
 const BUILTIN_ALLOW_PHRASES = new Set(["act one", "act two", "act three", "story bible", "inciting incident", "first draft",
   "scene card", "scene cards", "beat sheet", "title page", "query letter", "pitch deck", "writers room", "table read"]);

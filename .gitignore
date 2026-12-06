@@ -18,3 +18,6 @@ scan.key
 .env
 .env.*
 !.env.example
+
+# Raw design source files (large originals; cut assets live in assets/brand/)
+artifacts/

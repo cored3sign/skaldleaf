@@ -1,6 +1,6 @@
 # Skaldleaf design
 
-> **Status: draft, awaiting approval.** Nothing below is built yet except the prototype (`prototype/index.html`). Once this design is approved it becomes an implementation plan, and the app scaffold follows.
+> **Status: approved (2026-12-05).** Nothing below is built yet except the prototype (`prototype/index.html`). Next: an implementation plan, then the app scaffold.
 
 ## 1. Purpose
 

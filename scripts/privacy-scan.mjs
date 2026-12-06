@@ -14,7 +14,7 @@
 
 import { execFileSync } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
-import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync, lstatSync, readlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, dirname } from "node:path";
 import { tokens, termKeys, MAX_N } from "./privacy-lib.mjs";
@@ -275,7 +275,10 @@ switch (mode) {
     const files = gitStr(["ls-files", "-co", "--exclude-standard", "-z"]).split("\0").filter(Boolean);
     for (const f of files) {
       scanPath(f, f, matcher);
-      if (!SKIP_CONTENT.has(f) && existsSync(f)) scanText(f, readFileSync(f, "utf8"), matcher);
+      if (SKIP_CONTENT.has(f) || !existsSync(f)) continue;
+      const st = lstatSync(f);
+      if (st.isSymbolicLink()) scanText(f, readlinkSync(f), matcher); // scan the link target text, as git stores it
+      else if (st.isFile()) scanText(f, readFileSync(f, "utf8"), matcher);
     }
     break;
   }

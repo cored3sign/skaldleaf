@@ -1,0 +1,50 @@
+name: pages
+
+# Publishes the landing page (site/), the prototype, and brand assets to GitHub Pages.
+# The privacy scan runs first; nothing deploys if it finds anything.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Privacy scan
+        env:
+          SKALDLEAF_SCAN_KEY: ${{ secrets.SKALDLEAF_SCAN_KEY }}
+          SKALDLEAF_REQUIRE_TERMS: "1"
+        run: node scripts/privacy-scan.mjs --history --ci
+      - name: Assemble site
+        run: |
+          mkdir _site
+          cp site/index.html _site/
+          cp -R assets prototype _site/
+          rm -f _site/assets/screenshots/.gitkeep
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
