@@ -27,7 +27,7 @@ Skaldleaf is developed by writers who keep real, unpublished stories in their ow
 
 ## 3. Engineering conventions
 
-- **Platform.** A local macOS app: Tauri 2 shell, React and TypeScript UI, Vite. File access stays scoped to the user's chosen vault folder. There's no network access by default and no telemetry.
-- **Storage.** Plain Markdown with YAML frontmatter, plus `.fountain` for screenplays, inside one configurable vault folder (default `Skaldleaf/`). The app links to the user's existing notes and never moves or rewrites them.
+- **Platform.** A local macOS app: Tauri 2 shell, React and TypeScript UI, Vite. File access stays scoped to the open Skaldleaf vault. There's no network access by default and no telemetry.
+- **Storage.** Skaldleaf creates and owns a self-contained vault (plain Markdown with YAML frontmatter, plus `.fountain`), laid out by a user-defined template ([docs/design.md](docs/design.md) §6). Never assume or hard-code any particular person's folder structure, vault, or file locations. Imported files are only read, never moved or changed. Keep stories compact: files are created on first use, and versions live in the hidden `.skaldleaf/` folder.
 - **Standards.** Each format follows its industry-standard process and file formats. Read [docs/design.md](docs/design.md) before adding features.
 - **Commits.** Small and descriptive.

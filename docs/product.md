@@ -6,7 +6,7 @@ macOS desktop app (Tauri 2)
 
 ## Stack
 
-Tauri 2 shell, React + TypeScript + Vite UI, Rust file access scoped to the user's vault folder. Runs fully locally.
+Tauri 2 shell, React + TypeScript + Vite UI, Rust file access scoped to the open Skaldleaf vault. Runs fully locally.
 
 ## Users
 
@@ -27,9 +27,9 @@ One engine for stories and the worlds beneath them, across formats. A screenplay
 
 ## Operating Context
 
-- **Ideas:** already live as notes in the user's vault, scattered among other notes.
-- **Storage:** the engine's data lives as vault notes in its own folder, so links appear in the vault's graph. Fictional characters are kept apart from notes about real people.
-- **Use:** focused sessions at a desk, in a native app pointed at the vault folder.
+- **Ideas:** already exist as scattered notes, documents, and script files.
+- **Storage:** Skaldleaf creates its own self-contained vault, laid out by a template the user defines before any file is written. It opens as-is in Obsidian.
+- **Use:** focused sessions at a desk, in a native Mac app.
 
 ## Capabilities and Constraints
 
@@ -42,7 +42,7 @@ One engine for stories and the worlds beneath them, across formats. A screenplay
 - **Universes:** canonical, shared characters, places, events, and lore linked across projects and formats, shown as a map.
 - **Project notes:** a meta layer for the whole project. Each note can be pinned to a specific item or to the project.
 - **Drafting:** screenplay pages are written inside the tool in Fountain. Each scene links to its scene card, and versions are snapshots of the draft.
-- **Importing:** existing ideas come in from the vault. Each original note stays in place, linked rather than copied.
+- **Importing:** Markdown, Fountain, or text files from anywhere become stories. The originals are only read.
 - **Standards:** every format follows industry standards and methods.
 - **Undecided:** the tools for book and game formats.
 

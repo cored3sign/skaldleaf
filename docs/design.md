@@ -15,7 +15,7 @@ Stories in different formats can share roots. A film and a novel might share cha
 
 ## 2. Users
 
-The primary user is a writer who has many story ideas scattered across a personal Markdown vault and who is new to the industry processes for screenwriting, publishing, or games. They work at a desk in focused sessions.
+The primary user is a writer who has many story ideas scattered across notes, documents, and folders, and who is new to the industry processes for screenwriting, publishing, or games. They work at a desk in focused sessions.
 
 What they need:
 - Structure that teaches the process: what to do next, why, and what "done" looks like.
@@ -28,7 +28,7 @@ What they need:
 2. **Respect each format's craft.** Use each format's standard documents, file formats, and pipeline instead of one generic flow.
 3. **The world beneath is first-class.** Motive, backstory, and "why this scene matters" sit next to the page, never hidden.
 4. **Shared roots, flexible branches.** Linking, overriding, and detaching let stories share a world without being locked into it.
-5. **The vault is home.** Data is plain files the user owns, provenance is always clear, and fiction stays separate from real-life notes.
+5. **The vault is home.** Each Skaldleaf vault is a self-contained folder of plain files the user owns, laid out the way they choose, and provenance is always clear.
 
 ## 4. Core concepts
 
@@ -60,28 +60,87 @@ Each format has eight stages. Every stage has tasks, and each task has a *why*, 
 
 A submissions tracker records where each draft went, when, the response, and the follow-up date.
 
-## 6. Storage
+## 6. Storage: a Skaldleaf vault
 
-Everything lives in one configurable folder inside the user's vault (default `Skaldleaf/`):
+Skaldleaf creates and owns its **own vault**: a standalone folder, anywhere on disk, built around Skaldleaf's data. It holds plain Markdown and Fountain files, so it also opens as its own vault in [Obsidian](https://obsidian.md) or in any text editor. Skaldleaf never writes outside it, and it never needs to know how anyone organizes their other files.
 
+### 6.1 Creating a vault
+
+A setup screen runs before any file is written:
+
+1. **Name and location.** The user picks the vault's name and where on disk to create it. The folder must be new or empty.
+2. **Layout template.** Start from a preset (*By story* or *By type*), then change any path.
+3. **Where things go.** Every kind of file has its own path pattern (§6.2), including Fountain drafts and assets.
+4. **Obsidian.** An optional setting, on by default, writes a minimal `.obsidian/app.json` so `.fountain` files are visible in Obsidian.
+5. **Preview.** A live folder tree for two sample stories. **Create vault** writes only `.skaldleaf/vault.json`, plus the Obsidian setting if it's on. Folders appear as stories are added.
+
+Templates can be saved in the app and reused for later vaults. They're stored in the app's settings, never in a vault.
+
+### 6.2 Path patterns
+
+Patterns are relative to the vault root. They can use `{story}` and `{universe}`.
+
+| File | *By story* (default) | *By type* |
+| --- | --- | --- |
+| Story overview | `Stories/{story}/{story}.md` | `Stories/{story}.md` |
+| Story bible | `Stories/{story}/Bible.md` | `Bibles/{story} Bible.md` |
+| Characters | `Stories/{story}/Characters.md` | `Characters/{story} Characters.md` |
+| Scenes | `Stories/{story}/Scenes.md` | `Scenes/{story} Scenes.md` |
+| Project notes | `Stories/{story}/Notes.md` | `Notes/{story} Notes.md` |
+| Screenplay draft | `Stories/{story}/{story}.fountain` | `Scripts/{story}.fountain` |
+| Assets (images, references) | `Stories/{story}/Assets/` | `Assets/{story}/` |
+| Exports (PDF, FDX) | `Stories/{story}/Exports/` | `Exports/{story}/` |
+| Library | `Library/` | `Library/` |
+| Universes | `Universes/{universe}.md` | `Universes/{universe}.md` |
+
+The setup screen validates every pattern as you type. A pattern must:
+- stay inside the vault: not absolute, and no `..`
+- include `{story}` if it's a per-story file
+- never resolve to the same file as another pattern
+
+Saved versions always go in the hidden `.skaldleaf/versions/{story}/` folder. Obsidian doesn't index or show hidden folders.
+
+### 6.3 Compact files, created on first use
+
+A story never sprawls:
+
+- **A new story is one note:** its overview.
+- **Other files appear only when you first write something there.** At most, a story has its overview, bible, characters, scenes, notes, draft, and any assets you add.
+- **Characters and scenes are sections, not separate notes.** Each gets a `##` heading inside one note, and links still work: `[[Characters#Inspector Vell]]`. Instance details (`instance_of`, `overrides`, `detached`, `detach_note`) go in a short list directly under the character's heading.
+- **Library objects and universe canon** work the same way: one note per kind, with one section per object.
+- **No background files.** No caches or indexes are written to visible folders, and nothing is written unless you take an action.
+
+Example story overview (`Stories/Tin Crown/Tin Crown.md`):
+
+```markdown
+---
+skaldleaf: story
+title: Tin Crown
+format: film
+form: Feature film
+stage: 2
+logline: A retired stage magician is crowned king of a seaside carnival and takes the job far too seriously.
+created: 2026-12-05
+---
+## Synopsis
+
+## Notes
 ```
-Skaldleaf/
-  Stories/<Story>/
-    <Story>.md              overview, logline, synopsis, stage, format (frontmatter)
-    Bible.md
-    Characters/<Name>.md    page + beneath sections; instance link in frontmatter
-    Scenes/<NN Scene>.md
-    Draft/<Story>.fountain
-    Versions/<date> <label>.fountain
-    Notes.md
-  Library/{Characters,Devices,Scenes,Dialogue}/<Name>.md
-  Universes/<Universe>/<Entry>.md
-```
 
-- **Frontmatter carries the structure.** For example: `skaldleaf: character`, `instance_of: "[[Library/Characters/X]]"`, `overrides: [age]`, `detached: 2026-01-01`, `detach_note: "..."`.
-- **Wikilinks connect the files**, so the whole world appears in Obsidian's graph.
-- **Importing an existing idea note** creates a story that *links* to the original. The original isn't moved or rewritten.
-- **Generated or suggested text is marked** with a provenance tag, so the user's own words are never mixed with suggestions.
+### 6.4 The vault marker
+
+`.skaldleaf/vault.json` identifies a Skaldleaf vault. It holds the format version, the vault name, and its layout patterns. Skaldleaf refuses to open a folder without one: "This folder isn't a Skaldleaf vault. Create a new vault, or choose another folder." The layout is fixed once the vault is created. A later version will add re-applying a template, which moves the files.
+
+### 6.5 Importing
+
+Import brings in files from anywhere on disk, chosen in a file dialog: Markdown, Fountain, or plain text. Each file becomes a new story:
+
+- Markdown and text go into the overview under `## Imported`.
+- A Fountain file becomes the draft.
+
+The original files are only read, never moved or changed. A story records only the original's file name (`imported_from`), not where it was stored.
+
+Frontmatter carries each story's structure. **Generated or suggested text is marked** with a provenance tag, so the user's own words are never mixed with suggestions.
 
 ## 7. Architecture
 
@@ -92,7 +151,7 @@ Skaldleaf/
   - Library
   - Universes
   - Guide
-- **File layer.** Rust commands scoped to the chosen vault folder: read, write, watch, rename with link updates, and atomic writes.
+- **File layer.** Rust commands scoped to the open Skaldleaf vault: create (setup), read, list, and atomic writes, plus a read-only pass over files the user picks for import. Watching and renaming come later.
 - **Parsing.**
   - Markdown and frontmatter in TypeScript.
   - Fountain parsed for the live preview and for scene ↔ card mapping.
@@ -119,10 +178,11 @@ The prototype demonstrates all of this with invented sample stories.
 ## 9. Roadmap
 
 1. **Foundation.**
-   - Tauri scaffold and vault picker.
-   - The storage layout above.
+   - Tauri scaffold.
+   - Vault setup: layout template, path patterns, live preview, Obsidian option.
+   - Open, recent, and relink for existing Skaldleaf vaults.
    - Gallery and project shell.
-   - Import from existing notes.
+   - Import of Markdown, Fountain, and text files.
 2. **Screenplay pipeline.**
    - Stages and tasks.
    - Characters with page and beneath layers.

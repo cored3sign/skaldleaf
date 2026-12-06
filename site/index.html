@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skaldleaf: a story studio for screenplays, books, and game worlds</title>
-<meta name="description" content="Skaldleaf is a free, open-source macOS story studio. It takes story ideas to submission-ready drafts and keeps the world beneath them in plain files in your own vault.">
+<meta name="description" content="Skaldleaf is a free, open-source macOS story studio. It takes story ideas to submission-ready drafts and keeps the world beneath them in a self-contained vault of plain files you own.">
 <meta property="og:title" content="Skaldleaf">
 <meta property="og:description" content="From scattered story ideas to drafts you can send out. Free and open source.">
 <meta property="og:image" content="assets/brand/social-preview.png">
@@ -145,7 +145,7 @@ footer a{color:#b9c9d0}
   <div class="intro">
     <h1>From scattered story ideas to drafts you can send out.</h1>
     <div>
-      <p>Skaldleaf is a free, open-source story studio for macOS. It walks each idea through its format’s real industry process, starting with screenplays, then novels and game narratives. It also keeps the world beneath every story in plain files in your own vault.</p>
+      <p>Skaldleaf is a free, open-source story studio for macOS. It walks each idea through its format’s real industry process, starting with screenplays, then novels and game narratives. It also keeps the world beneath every story in a self-contained vault of plain files you own.</p>
       <div class="actions">
         <a class="btn primary" href="prototype/index.html">Try the prototype</a>
         <a class="btn" href="https://github.com/cored3sign/skaldleaf">View on GitHub</a>
@@ -163,7 +163,7 @@ footer a{color:#b9c9d0}
     <div class="split">
       <div class="copy">
         <h2 id="s1">See every story you’re carrying</h2>
-        <p>Ideas already in your vault come in as stories, linked to the original notes instead of copied. Each one sits on the map, tinted by format, so you can see at a glance where it stands on its route to a draft.</p>
+        <p>Start a story, or import the notes and scripts you already have. Originals are never moved or changed. Each story sits on the map, tinted by format, so you can see at a glance where it stands on its route to a draft.</p>
       </div>
       <figure class="shot" data-shot="gallery" data-view="view=gallery">
         <div class="window"><div class="titlebar" aria-hidden="true"><i></i><i></i><i></i><span>Skaldleaf</span></div><div class="viewport"></div></div>
@@ -237,20 +237,22 @@ footer a{color:#b9c9d0}
     <p class="step">Your files</p>
     <div class="split">
       <div class="copy">
-        <h2 id="s6">Your vault is the database</h2>
-        <p>Skaldleaf reads and writes Markdown and Fountain files in one folder of your <a href="https://obsidian.md">Obsidian</a> vault, or any folder of Markdown. Wikilinks connect everything, so your story world shows up in your graph.</p>
+        <h2 id="s6">A vault of its own, laid out your way</h2>
+        <p>Skaldleaf creates its own self-contained vault of Markdown and Fountain files. Before it writes anything, you choose the folder layout and where drafts, assets, and exports go, and you see a preview of the result.</p>
+        <p>Stories stay compact. A new story is one note, and other files appear only when you use them. The vault opens as-is in <a href="https://obsidian.md">Obsidian</a>, with wikilinks connecting your story world.</p>
         <p>There’s no account, no cloud, and no telemetry. If you stop using Skaldleaf, every word is still yours, in files you can open anywhere.</p>
       </div>
-<pre class="tree" aria-label="Example vault folder"><b>Skaldleaf/</b>
+<pre class="tree" aria-label="Example Skaldleaf vault, By story layout"><b>Harbor Stories/</b>                <em>a Skaldleaf vault</em>
   <b>Stories/</b>The Lighthouse Ledger/
     The Lighthouse Ledger.md   <em>logline, stage, format</em>
     Bible.md
-    Characters/Inspector Vell.md  <em>linked, 1 override</em>
-    Scenes/02 Lamp room.md
-    Draft/The Lighthouse Ledger.fountain
-    Versions/
-  <b>Library/</b>Characters/The Smiling Auditor.md
-  <b>Universes/</b>Weather Bureau/The Tidewarden.md</pre>
+    Characters.md              <em>one section per character</em>
+    Scenes.md                  <em>one section per scene</em>
+    The Lighthouse Ledger.fountain
+    Assets/
+  <b>Library/</b>Characters.md
+  <b>Universes/</b>Weather Bureau.md
+  .skaldleaf/                  <em>settings and versions, hidden</em></pre>
     </div>
   </section>
 </main>

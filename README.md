@@ -5,7 +5,7 @@ A free, open-source story studio for macOS: screenplays first, then novels and g
 
 <p align="center"><a href="https://cored3sign.github.io/skaldleaf/">Website</a> &nbsp;·&nbsp; <a href="https://cored3sign.github.io/skaldleaf/prototype/">Try the prototype</a> &nbsp;·&nbsp; <a href="docs/design.md">Design</a> &nbsp;·&nbsp; <a href="LICENSE">MIT license</a></p>
 
-Skaldleaf walks each story idea through its format's real industry process, and it keeps the world beneath every story (characters, motives, places, lore) in plain files in your own vault. Stories in different formats can share characters, places, and lore.
+Skaldleaf walks each story idea through its format's real industry process, and it keeps the world beneath every story (characters, motives, places, lore) in a self-contained vault of plain files that you own. Stories in different formats can share characters, places, and lore.
 
 The name joins *skald*, the Norse court poet who carried a people's stories, with *leaf*, the page they end up on.
 
@@ -32,7 +32,8 @@ The name joins *skald*, the Norse court poet who carried a people's stories, wit
 - **A shared library.** Characters, plot devices, scenes, and dialogue are reusable objects. When you use one in a story, it stays *linked* to the original, you can *override* single details, or you can *detach* it as a one-off. Detaching asks you to note why.
 - **Universes.** Shared canon (characters, places, events, rules) lives on a map that shows which stories each piece appears in.
 - **The world beneath.** Every character and scene has two layers: what's on the page, and what lies beneath it, such as motive, backstory, and why the scene matters.
-- **Your vault is the database.** Everything is stored as Markdown and Fountain files in a folder of your [Obsidian](https://obsidian.md) vault (or any folder of Markdown files). There's no account and no cloud, and you keep every file.
+- **Its own vault, laid out your way.** Skaldleaf creates a self-contained vault of Markdown and Fountain files. Before any file is written, you choose its folder layout and where drafts, assets, and exports go. Each story stays compact (a handful of notes, created only when you use them), and the vault opens as-is in [Obsidian](https://obsidian.md). There's no account and no cloud, and you keep every file.
+- **Import what you already have.** Bring in Markdown, Fountain, or text files from anywhere. The originals are never moved or changed.
 
 ## Try the prototype
 
