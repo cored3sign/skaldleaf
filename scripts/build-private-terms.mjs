@@ -67,14 +67,14 @@ const BUILTIN_ALLOW = new Set(("skaldleaf fountain obsidian markdown screenplay 
   "frontend backend sidebar subnav navbar tooltip dropdown onboarding webview hotkey keybinding wikilink wikilinks " +
   "hmac sha256 utf8 regex stdin stdout stderr boolean lockfile monorepo sqlite cargo serde tokio eslint prettier vitest " +
   "codemirror prosemirror tiptap zustand playwright changelog readme dotfiles baseline " +
-  "backstory bible logline treatment nbsp timeline timelines").split(" "));
+  "backstory bible logline treatment nbsp timeline timelines agentic toolchain whitespace").split(" "));
 // Craft phrases the product itself uses.
 const BUILTIN_ALLOW_PHRASES = new Set(["act one", "act two", "act three", "story bible", "inciting incident", "first draft",
   "scene card", "scene cards", "beat sheet", "title page", "query letter", "pitch deck", "writers room", "table read"]);
 
 function isCommon(w) {
   if (COMMON.has(w) || STOP.has(w) || BUILTIN_ALLOW.has(w)) return true;
-  const stems = [w.replace(/s$/, ""), w.replace(/es$/, ""), w.replace(/ies$/, "y"), w.replace(/ed$/, ""), w.replace(/d$/, ""),
+  const stems = [w.replace(/s$/, ""), w.replace(/es$/, ""), w.replace(/ies$/, "y"), w.replace(/ied$/, "y"), w.replace(/ed$/, ""), w.replace(/d$/, ""),
     w.replace(/ing$/, ""), w.replace(/ing$/, "e"), w.replace(/ly$/, ""), w.replace(/er$/, ""), w.replace(/ers$/, ""),
     w.replace(/est$/, ""), w.replace(/ness$/, ""), w.replace(/ment$/, ""), w.replace(/ful$/, ""), w.replace(/([a-z])\1(ed|ing|er)$/, "$1")];
   return stems.some((s) => s !== w && s.length >= 3 && COMMON.has(s));
