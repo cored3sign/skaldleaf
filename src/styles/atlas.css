@@ -226,6 +226,19 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 .subtable th { font-size: 12.5px; font-weight: 700; color: var(--ink3); }
 .subtable input, .subtable select { width: 100%; min-height: 30px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 4px; background: var(--card); font-size: 14px; }
 .subtable tr.soon td { background: var(--route-soft); }
+.subtable .left { display: block; font-size: 12.5px; color: var(--ink3); }
+.subtable tr.soon .left { font-weight: 700; color: var(--route); }
+.subform { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); }
+.subgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0 12px; }
+.add-sub { margin-top: 14px; }
+.stagebox .snum { color: var(--ink3); font-weight: 400; }
+.stagebox .badge { font-size: 12px; }
+.task.is-done h4 { color: var(--ink3); text-decoration: line-through; text-decoration-color: var(--route); }
+.stage-done { margin: 0 16px 14px; }
+.nextup .sub-inline { color: var(--ink3); }
+.guide-grid .note { padding: 8px 12px; border-left: 3px solid var(--route); background: var(--route-soft); color: var(--ink); }
+.programs { padding-left: 20px; }
+.programs li { margin-bottom: 6px; }
 .due { font-size: 12.5px; color: var(--ink3); white-space: nowrap; }
 .guide-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .guide-grid h2 { margin: 18px 0 6px; font: 600 22px var(--story); }

@@ -11,8 +11,10 @@ import { Bible } from "./sections/Bible";
 import { Characters } from "./sections/Characters";
 import { Draft } from "./sections/Draft";
 import { Overview } from "./sections/Overview";
+import { Pipeline } from "./sections/Pipeline";
 import { Plotlines } from "./sections/Plotlines";
 import { Scenes } from "./sections/Scenes";
+import { Submissions } from "./sections/Submissions";
 import { Versions } from "./sections/Versions";
 import { useToast } from "./Toast";
 import { useProject } from "./useProject";
@@ -197,6 +199,10 @@ export function ProjectShell({ storyKey, onBack }: { storyKey: string; onBack: (
             <Draft project={project} reload={reload} />
           ) : section === "Versions" ? (
             <Versions project={project} reload={reload} />
+          ) : section === "Pipeline checklist" ? (
+            <Pipeline story={story} onSurvey={survey} busy={busy} />
+          ) : section === "Submissions" ? (
+            <Submissions project={project} reload={reload} />
           ) : (
             <Later name={section} />
           )}
