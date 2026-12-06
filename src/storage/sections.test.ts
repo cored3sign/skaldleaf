@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appendSection, parseSections, removeSection, renderSection, replaceSection } from "./sections";
+import { appendSection, moveSection, parseSections, removeSection, renderSection, replaceSection } from "./sections";
 
 const NOTE = `Intro line.
 
@@ -88,5 +88,13 @@ describe("parseSections", () => {
   it("keeps empty-valued rows and rows whose value has colons", () => {
     const s = parseSections("## X\n\n### Beneath\n\n- **Backstory:**\n- **Line:** “Not now: later.”\n").sections[0];
     expect(s.beneath).toEqual([{ field: "Backstory", value: "" }, { field: "Line", value: "“Not now: later.”" }]);
+  });
+
+  it("moveSection reorders whole sections and keeps the preamble and spacing", () => {
+    const body = "Intro.\n\n## A\n\nalpha\n\n## B\n- act: 1\n\nbeta\n\n## C\n\ngamma\n";
+    expect(moveSection(body, 2, 0)).toBe("Intro.\n\n## C\n\ngamma\n\n## A\n\nalpha\n\n## B\n- act: 1\n\nbeta\n");
+    expect(moveSection(body, 0, 1)).toBe("Intro.\n\n## B\n- act: 1\n\nbeta\n\n## A\n\nalpha\n\n## C\n\ngamma\n");
+    expect(moveSection(body, 1, 1)).toBe(body);
+    expect(moveSection(body.replace(/\n/g, "\r\n"), 2, 0)).toBe(moveSection(body, 2, 0).replace(/\n/g, "\r\n"));
   });
 });

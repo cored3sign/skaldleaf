@@ -2,7 +2,7 @@ import type { Story, TaskState } from "../domain/types";
 import { parseNote, stringifyNote, updateFrontmatter } from "./frontmatter";
 import type { VaultFs } from "./fs";
 import { resolvePath, type Layout } from "./layout";
-import { appendSection, parseSections, removeSection, renderSection, replaceSection, type Row, type Section } from "./sections";
+import { appendSection, moveSection, parseSections, removeSection, renderSection, replaceSection, type Row, type Section } from "./sections";
 
 export type ItemKind = "bible" | "characters" | "scenes" | "plotlines";
 
@@ -34,12 +34,16 @@ export interface SceneCard {
   detail: string;
   beneath: string;
   text: string;
+  /** The section's meta and rows as written, so a save keeps what the card doesn't show. */
+  meta: Record<string, string>;
+  rows: { page: Row[]; beneath: Row[] };
   index: number;
 }
 export interface Plotline {
   title: string;
   text: string;
   beats: string[];
+  meta: Record<string, string>;
   index: number;
 }
 export interface ProjectNote {
@@ -187,9 +191,11 @@ export async function loadProject(fs: VaultFs, layout: Layout, story: Story): Pr
       detail: rowValue(s.page, "Background detail"),
       beneath: rowValue(s.beneath, "Beneath"),
       text: s.text,
+      meta: s.meta,
+      rows: { page: s.page, beneath: s.beneath },
       index,
     })),
-    plotlines: plots.sections.map((s, index) => ({ title: s.title, text: s.text, beats: s.list, index })),
+    plotlines: plots.sections.map((s, index) => ({ title: s.title, text: s.text, beats: s.list, meta: s.meta, index })),
     notes: notesIdx < 0 ? [] : parseNotes(raw(notesFile.body, notesFile.sections[notesIdx])),
     submissions: subsIdx < 0 ? [] : parseSubmissions(raw(notesFile.body, notesFile.sections[subsIdx])),
     draft: await readIf(fs, pathOf("draft")),
@@ -223,6 +229,38 @@ export function renderCharacter(c: Omit<Character, "index">): string {
   set("detach_note", c.detachNote?.trim());
   const clean = (rows: Row[]) => rows.map((r) => ({ field: r.field, value: r.value.replace(/\r?\n/g, " ") }));
   return renderSection({ title: c.title.trim() || "Unnamed", meta, text: c.text, page: clean(c.page), beneath: clean(c.beneath) });
+}
+
+const oneLine = (v: string) => v.replace(/\r?\n/g, " ").trim();
+
+/** Sets a row by field name (any case), keeping its place; adds it at the end when it's new and not blank. */
+function setRow(rows: Row[], field: string, value: string): Row[] {
+  const i = rows.findIndex((r) => r.field.toLowerCase() === field.toLowerCase());
+  if (i >= 0) return rows.map((r, j) => (j === i ? { ...r, value: oneLine(value) } : r));
+  return value.trim() ? [...rows, { field, value: oneLine(value) }] : rows;
+}
+
+export type SceneInput = Pick<SceneCard, "title" | "slug" | "act" | "what" | "detail" | "beneath"> & Partial<Pick<SceneCard, "text" | "meta" | "rows">>;
+
+/** A scene card back to its section text, keeping rows and meta the card doesn't show. */
+export function renderScene(c: SceneInput): string {
+  const meta: Record<string, string> = { ...(c.meta ?? {}) };
+  for (const [k, v] of [["slug", c.slug], ["act", c.act]] as const) {
+    if (v?.trim()) meta[k] = oneLine(v);
+    else delete meta[k];
+  }
+  const page = setRow(setRow(c.rows?.page ?? [], "What happens", c.what), "Background detail", c.detail);
+  const beneath = setRow(c.rows?.beneath ?? [], "Beneath", c.beneath);
+  return renderSection({ title: oneLine(c.title) || "Untitled scene", meta, text: c.text, page, beneath });
+}
+
+export function renderPlotline(p: Pick<Plotline, "title" | "text" | "beats"> & Partial<Pick<Plotline, "meta">>): string {
+  return renderSection({ title: oneLine(p.title) || "Untitled thread", meta: p.meta, text: p.text, list: p.beats.map(oneLine).filter(Boolean) });
+}
+
+/** Moves an item to a new place in its file, text untouched. */
+export async function moveItem(fs: VaultFs, layout: Layout, story: Story, kind: ItemKind, from: number, to: number): Promise<void> {
+  await editSide(fs, layout, story, kind, (body) => moveSection(body, from, to));
 }
 
 /** Writes one item: `index` null appends a new section. */

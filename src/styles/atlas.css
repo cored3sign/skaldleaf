@@ -146,6 +146,19 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 .threadroute .stake { fill: var(--card); stroke: var(--route); stroke-width: 2; }
 .beats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 4px 8px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--ink2); }
 .beats li { padding-left: 2px; }
+.beats.many { list-style: decimal inside; }
+.act-li { list-style: none; }
+.cards > li { list-style: none; }
+.scard .stitle { margin: 10px 0 4px; font: 600 19px var(--story); }
+.scard header .tools button:disabled { opacity: .4; cursor: default; }
+.sform { padding-top: 6px; }
+.ffield { margin-bottom: 10px; }
+.ffield .field { width: 100%; }
+.frow2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 12px; }
+.mdedit.short { min-height: 70px; }
+.add-scene { margin-top: 16px; }
+.thread-text { font-size: 16px; color: var(--ink2); }
+.tform .field { width: 100%; margin-bottom: 10px; }
 
 /* Draft */
 .draft { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }

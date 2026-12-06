@@ -172,3 +172,16 @@ export function removeSection(body: string, index: number): string {
   if (!s) throw new Error(`No section ${index}`);
   return body.slice(0, s.start) + body.slice(s.end);
 }
+
+/** Moves section `from` to position `to`, carrying its text untouched; sections stay one blank line apart. */
+export function moveSection(body: string, from: number, to: number): string {
+  const { sections } = parseSections(body);
+  if (!sections[from] || !sections[to]) throw new Error(`No section ${sections[from] ? to : from}`);
+  if (from === to) return body;
+  const eol = eolOf(body);
+  const chunks = sections.map((s) => body.slice(s.start, s.end).replace(/(?:\r?\n)+$/, "") + eol);
+  const [moved] = chunks.splice(from, 1);
+  chunks.splice(to, 0, moved);
+  const last = sections[sections.length - 1];
+  return body.slice(0, sections[0].start) + chunks.join(eol) + body.slice(last.end).replace(/^(?:\r?\n)+/, "");
+}

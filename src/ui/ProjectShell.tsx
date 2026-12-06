@@ -10,6 +10,8 @@ import { RouteLine } from "./RouteLine";
 import { Bible } from "./sections/Bible";
 import { Characters } from "./sections/Characters";
 import { Overview } from "./sections/Overview";
+import { Plotlines } from "./sections/Plotlines";
+import { Scenes } from "./sections/Scenes";
 import { useToast } from "./Toast";
 import { useProject } from "./useProject";
 
@@ -185,6 +187,10 @@ export function ProjectShell({ storyKey, onBack }: { storyKey: string; onBack: (
             <Bible project={project} reload={reload} />
           ) : section === "Characters" ? (
             <Characters project={project} reload={reload} />
+          ) : section === "Scenes" ? (
+            <Scenes project={project} reload={reload} />
+          ) : section === "Plotlines" ? (
+            <Plotlines project={project} reload={reload} />
           ) : (
             <Later name={section} />
           )}
