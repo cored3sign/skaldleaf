@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { FORMAT_LABELS, FORMATS, type Format } from "../domain/pipeline";
 import { useVault } from "../state/VaultContext";
+import { TauriImportReader, type ImportReader } from "../storage/fs";
+import { ImportDialog } from "./ImportDialog";
 import { NewStoryDialog } from "./NewStoryDialog";
 import { StoryCard } from "./StoryCard";
 
@@ -28,13 +30,16 @@ function surveyorPen(grid: HTMLElement) {
   });
 }
 
-export function Gallery({ onOpen, onImport }: { onOpen: (key: string) => void; onImport?: () => void }) {
+const defaultReader = new TauriImportReader();
+
+export function Gallery({ onOpen, reader = defaultReader }: { onOpen: (key: string) => void; reader?: ImportReader }) {
   const { stories, problems } = useVault();
   const [filter, setFilter] = useState<Filter>("all");
-  const [creating, setCreating] = useState(false);
+  const [dialog, setDialog] = useState<"new" | "import" | null>(null);
   const grid = useRef<HTMLDivElement>(null);
   const drawn = useRef(false);
   const startButton = useRef<HTMLButtonElement>(null);
+  const importButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (drawn.current || !grid.current || stories.length === 0) return;
@@ -50,8 +55,8 @@ export function Gallery({ onOpen, onImport }: { onOpen: (key: string) => void; o
     </button>
   );
   const close = () => {
-    setCreating(false);
-    startButton.current?.focus();
+    (dialog === "import" ? importButton : startButton).current?.focus();
+    setDialog(null);
   };
 
   return (
@@ -60,10 +65,10 @@ export function Gallery({ onOpen, onImport }: { onOpen: (key: string) => void; o
         <h1>Your stories</h1>
         <p>Every story is a territory. Open one to develop it.</p>
         <div className="ghead-actions">
-          <button type="button" className="btn" disabled={!onImport} onClick={onImport}>
+          <button type="button" className="btn" ref={importButton} onClick={() => setDialog("import")}>
             Import files
           </button>
-          <button type="button" className="btn primary" ref={startButton} onClick={() => setCreating(true)}>
+          <button type="button" className="btn primary" ref={startButton} onClick={() => setDialog("new")}>
             Start a story
           </button>
         </div>
@@ -99,7 +104,8 @@ export function Gallery({ onOpen, onImport }: { onOpen: (key: string) => void; o
         </div>
       )}
 
-      {creating && <NewStoryDialog onClose={close} />}
+      {dialog === "new" && <NewStoryDialog onClose={close} />}
+      {dialog === "import" && <ImportDialog reader={reader} onClose={close} />}
     </div>
   );
 }

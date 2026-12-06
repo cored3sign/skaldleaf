@@ -156,3 +156,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .saved { min-height: 1.4em; margin: 2px 0 0; font-size: 13px; color: var(--ink3); }
 ::view-transition-old(story-plate), ::view-transition-new(story-plate) { animation-duration: .45s; animation-timing-function: var(--ease-out); }
 @media (max-width: 760px) { .pbody { grid-template-columns: 1fr; } .subnav { position: static; } }
+
+/* Import dialog */
+.modal.wide { width: min(860px, 100%); }
+.import-rows { display: grid; gap: 8px; margin: 16px 0 4px; padding: 0; list-style: none; }
+.import-rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 120px 150px auto; gap: 8px; align-items: center; }
+.import-rows input, .import-rows select { min-height: 34px; padding: 0 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--card); }
+.import-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px var(--page); color: var(--ink2); }
+.import-rows li.import-problem { display: block; font-size: 14px; color: var(--route); }

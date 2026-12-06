@@ -66,3 +66,14 @@ export class MemoryFs implements VaultFs {
     return rel in this.files || Object.keys(this.files).some((p) => p.startsWith(`${rel.replace(/\/$/, "")}/`));
   }
 }
+
+/** Reads a file the person picked for import. Originals are only ever read. */
+export interface ImportReader {
+  read(path: string): Promise<{ name: string; contents: string }>;
+}
+
+export class TauriImportReader implements ImportReader {
+  read(path: string) {
+    return invoke<{ name: string; contents: string }>("import_read", { path });
+  }
+}
