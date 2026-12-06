@@ -31,7 +31,7 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 1.125rem/1.6 var(--story);font-optical-sizing:auto}
-img{max-width:100%;display:block}
+img{max-width:100%;height:auto;display:block}
 a{color:var(--sea);text-underline-offset:.18em;text-decoration-thickness:1px}
 a:hover{text-decoration-thickness:2px}
 :focus-visible{outline:2px solid var(--sea);outline-offset:3px;border-radius:2px}
@@ -108,8 +108,10 @@ h2{font:500 clamp(1.9rem,3.4vw,2.7rem)/1.1 var(--story);letter-spacing:-.012em;m
 .tree b{color:#fff;font-weight:600}.tree em{font-style:normal;color:#8fb0bf}
 
 /* ---------- close ---------- */
-.close{background:var(--ink);color:#e9eff1;margin-top:clamp(24px,4vw,48px)}
-.close .in{max-width:1180px;margin:0 auto;padding:clamp(56px,8vw,96px) clamp(20px,4vw,48px);display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:48px;align-items:center}
+.close{position:relative;overflow:hidden;background:var(--ink);color:#e9eff1;margin-top:clamp(24px,4vw,48px)}
+.close .in{position:relative;max-width:1180px;margin:0 auto;padding:clamp(56px,8vw,96px) clamp(20px,4vw,48px)}
+.close .copy{position:relative;z-index:1}
+.watermark{position:absolute;z-index:0;width:min(560px,88vw);left:clamp(140px,26vw,360px);top:50%;transform:translateY(-50%);opacity:.065;pointer-events:none;user-select:none}
 .close h2{color:#fff}
 .close p{color:#b9c9d0;max-width:var(--measure);margin:0 0 1em}
 .close a{color:#9cc3d5}
@@ -117,16 +119,15 @@ h2{font:500 clamp(1.9rem,3.4vw,2.7rem)/1.1 var(--story);letter-spacing:-.012em;m
 .close .btn.primary{background:#e9eff1;color:var(--ink)}
 .close .btn.primary:hover{background:#fff}
 .close .btn:not(.primary):hover{background:rgba(255,255,255,.08)}
-.close .mark{width:min(260px,60%);justify-self:end;opacity:.95}
 footer{background:var(--ink);color:#8fa3ad;font:500 .95rem/1.5 var(--ui);border-top:1px solid #2a3f4b}
 footer .in{max-width:1180px;margin:0 auto;padding:22px clamp(20px,4vw,48px);display:flex;flex-wrap:wrap;gap:8px 28px}
 footer a{color:#b9c9d0}
 
 @media (max-width:900px){
-  .intro,.split,.split.flip,.close .in{grid-template-columns:1fr}
+  .intro,.split,.split.flip{grid-template-columns:1fr}
   .split.flip .copy{order:0}
   .pipes{grid-template-columns:1fr}
-  .close .mark{justify-self:start;width:180px}
+  .watermark{left:auto;right:-18%}
   .titlebar span{display:none}
 }
 </style>
@@ -256,7 +257,8 @@ footer a{color:#b9c9d0}
 
 <section class="close" aria-labelledby="s7">
   <div class="in">
-    <div>
+    <img class="watermark" src="assets/brand/skaldleaf-mark-light.png" width="627" height="627" alt="" aria-hidden="true">
+    <div class="copy">
       <h2 id="s7">Built in the open</h2>
       <p>Skaldleaf is MIT-licensed and in early design. Try the prototype, read the design, or star the repository to follow along as the macOS app takes shape.</p>
       <p>Contributions are welcome. One rule comes first: use invented sample stories only, never real unpublished work. The repository’s privacy guard checks every commit for it.</p>
@@ -265,7 +267,6 @@ footer a{color:#b9c9d0}
         <a class="btn" href="https://github.com/cored3sign/skaldleaf">Star on GitHub</a>
       </div>
     </div>
-    <img class="mark" src="assets/brand/skaldleaf-stacked-light.png" width="1313" height="798" alt="Skaldleaf">
   </div>
 </section>
 <footer><div class="in">
