@@ -2,7 +2,7 @@ import type { Story, TaskState } from "../domain/types";
 import { parseNote, stringifyNote, updateFrontmatter } from "./frontmatter";
 import type { VaultFs } from "./fs";
 import { resolvePath, type Layout } from "./layout";
-import { appendSection, parseSections, removeSection, replaceSection, type Row, type Section } from "./sections";
+import { appendSection, parseSections, removeSection, renderSection, replaceSection, type Row, type Section } from "./sections";
 
 export type ItemKind = "bible" | "characters" | "scenes" | "plotlines";
 
@@ -22,6 +22,8 @@ export interface Character {
   overrides: string[];
   detached: boolean;
   detachNote?: string;
+  /** Every meta line as written, so a save keeps keys Skaldleaf doesn't know. */
+  meta: Record<string, string>;
   index: number;
 }
 export interface SceneCard {
@@ -174,6 +176,7 @@ export async function loadProject(fs: VaultFs, layout: Layout, story: Story): Pr
       overrides: (s.meta.overrides ?? "").split(",").map((x) => x.trim()).filter(Boolean),
       detached: s.meta.detached === "true",
       detachNote: s.meta.detach_note || undefined,
+      meta: s.meta,
       index,
     })),
     scenes: scenes.sections.map((s, index) => ({
@@ -204,6 +207,22 @@ async function editSide(fs: VaultFs, layout: Layout, story: Story, kind: ItemKin
   }
   const { head, body } = splitNote(text);
   await fs.write(path, head + edit(body));
+}
+
+/** A character back to its section text, keeping unknown meta keys and their order. */
+export function renderCharacter(c: Omit<Character, "index">): string {
+  const meta: Record<string, string> = { ...c.meta };
+  const set = (k: string, v: string | undefined) => {
+    if (v) meta[k] = v.replace(/\r?\n/g, " ");
+    else delete meta[k];
+  };
+  set("role", c.role.trim());
+  set("instance_of", c.instanceOf);
+  set("overrides", c.overrides.join(", "));
+  set("detached", c.detached ? "true" : undefined);
+  set("detach_note", c.detachNote?.trim());
+  const clean = (rows: Row[]) => rows.map((r) => ({ field: r.field, value: r.value.replace(/\r?\n/g, " ") }));
+  return renderSection({ title: c.title.trim() || "Unnamed", meta, text: c.text, page: clean(c.page), beneath: clean(c.beneath) });
 }
 
 /** Writes one item: `index` null appends a new section. */

@@ -8,6 +8,7 @@ import { animate, drawStroke, EASE_OUT, motionOK, SPRING } from "./motion";
 import { NotesRail } from "./NotesRail";
 import { RouteLine } from "./RouteLine";
 import { Bible } from "./sections/Bible";
+import { Characters } from "./sections/Characters";
 import { Overview } from "./sections/Overview";
 import { useToast } from "./Toast";
 import { useProject } from "./useProject";
@@ -182,6 +183,8 @@ export function ProjectShell({ storyKey, onBack }: { storyKey: string; onBack: (
             <Overview story={story} project={project} reload={reload} />
           ) : section === "Story bible" ? (
             <Bible project={project} reload={reload} />
+          ) : section === "Characters" ? (
+            <Characters project={project} reload={reload} />
           ) : (
             <Later name={section} />
           )}

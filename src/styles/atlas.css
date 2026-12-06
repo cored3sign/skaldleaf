@@ -107,6 +107,16 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 .frow .v-btn { padding: 0; border: 0; background: none; text-align: left; cursor: text; }
 .frow .v-btn:hover { text-decoration: underline dotted var(--ink3); text-underline-offset: 4px; }
 .ovr { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.v-wrap { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; min-width: 0; }
+.crole { color: var(--ink2); }
+.ctext { margin: 10px 0 4px; font: 400 17px/1.5 var(--story); color: var(--ink2); }
+.add-char { width: 100%; margin-top: 10px; }
+.add-char-form { margin-top: 10px; }
+.add-char-form .field { width: 100%; margin-bottom: 8px; }
+.add-field { margin-top: 10px; }
+.strata .add-field, .strata .linkish { color: var(--strata-ink2); }
+.add-field-form { display: flex; gap: 8px; margin-top: 10px; }
+.linkbar .why { display: block; margin-top: 2px; font-style: italic; }
 .badge { padding: 1px 7px; border-radius: 3px; background: var(--book); font: 600 12.5px var(--ui); color: #1b2b34; }
 .badge.lib { border: 1px solid var(--rule); background: var(--paper); color: var(--ink2); }
 .badge.ai { background: var(--route-soft); color: var(--ink); }
