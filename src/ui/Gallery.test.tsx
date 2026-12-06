@@ -84,3 +84,44 @@ describe("gallery", () => {
     expect(screen.getByRole("button", { name: "Import files" })).toBeInTheDocument();
   });
 });
+
+describe("gallery parity", () => {
+  it("gridRef is stable and in range", async () => {
+    const { gridRef } = await import("./StoryCard");
+    for (const key of ["Saltglass", "Lanternfall", "The Lighthouse Ledger", "", "x"]) {
+      const ref = gridRef(key);
+      expect(ref).toMatch(/^[1-9][A-H]$/);
+      expect(gridRef(key)).toBe(ref);
+    }
+  });
+
+  it("In development filters to stories with started tasks", async () => {
+    const files = sampleFiles();
+    files["Stories/Saltglass/Saltglass.md"] = files["Stories/Saltglass/Saltglass.md"].replace("created:", "tasks:\n  logline: doing\ncreated:");
+    const { user } = renderGallery(files);
+    await screen.findByRole("button", { name: "Open Saltglass" });
+    const dev = screen.getByRole("button", { name: "In development 1" });
+    await user.click(dev);
+    expect(dev).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Open Saltglass" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open Lanternfall" })).not.toBeInTheDocument();
+  });
+
+  it("card shows progress or Imported idea", async () => {
+    const files = sampleFiles();
+    files["Stories/Saltglass/Saltglass.md"] = files["Stories/Saltglass/Saltglass.md"].replace("created:", "tasks:\n  logline: done\n  title: done\n  synopsis: doing\ncreated:");
+    files["Stories/Lanternfall/Lanternfall.md"] = files["Stories/Lanternfall/Lanternfall.md"].replace("created:", "imported_from: notes/lamp.md\ncreated:");
+    renderGallery(files);
+    const salt = await screen.findByRole("button", { name: "Open Saltglass" });
+    expect(salt).toHaveTextContent(/[^0-9]4%$/);
+    expect(screen.getByRole("button", { name: "Open Lanternfall" })).toHaveTextContent("Imported idea");
+    expect(screen.getByRole("button", { name: "Open The Lighthouse Ledger" })).toHaveTextContent("0%");
+  });
+
+  it("ends the grid with a new-story card that opens the dialog", async () => {
+    const { user } = renderGallery();
+    await screen.findByRole("button", { name: "Open Saltglass" });
+    await user.click(screen.getByRole("button", { name: /^New story/ }));
+    expect(screen.getByRole("dialog", { name: "Start a story" })).toBeInTheDocument();
+  });
+});
