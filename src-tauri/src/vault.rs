@@ -147,7 +147,7 @@ pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, VaultError> {
     Ok(out)
 }
 
-/// Only the marker may be written inside `.skaldleaf/` (any spelling of it).
+/// Only the marker and draft versions may be written inside `.skaldleaf/` (any spelling of it).
 pub fn writable(rel: &str) -> Result<(), VaultError> {
     let parts: Vec<String> = Path::new(rel)
         .components()
@@ -156,7 +156,9 @@ pub fn writable(rel: &str) -> Result<(), VaultError> {
             _ => None,
         })
         .collect();
-    if parts.first().is_some_and(|f| f.eq_ignore_ascii_case(".skaldleaf")) && parts.join("/") != MARKER {
+    // Draft versions live in `.skaldleaf/versions/<story>/…`; nothing else in the folder is writable but the marker.
+    let is_version = parts.len() >= 3 && parts[1].eq_ignore_ascii_case("versions");
+    if parts.first().is_some_and(|f| f.eq_ignore_ascii_case(".skaldleaf")) && parts.join("/") != MARKER && !is_version {
         return Err(VaultError::OutsideVault);
     }
     Ok(())
@@ -385,8 +387,16 @@ mod tests {
         assert!(writable(MARKER).is_ok());
         assert!(writable(".obsidian/app.json").is_ok());
         assert!(writable("Stories/A/A.md").is_ok());
-        for bad in [".skaldleaf/other.json", ".SKALDLEAF/vault.json", "./.skaldleaf/x.md", ".Skaldleaf/versions/a.md"] {
+        for bad in [".skaldleaf/other.json", ".SKALDLEAF/vault.json", "./.skaldleaf/x.md", ".skaldleaf/versions.json", ".skaldleaf/versionsx/a.md"] {
             assert!(matches!(writable(bad), Err(VaultError::OutsideVault)), "{bad}");
         }
+    }
+
+    #[test]
+    fn writable_allows_versions_only() {
+        for ok in [".skaldleaf/versions/Tin Crown/v1.fountain", ".skaldleaf/versions/Tin Crown/versions.json", ".Skaldleaf/Versions/a/v2.fountain"] {
+            assert!(writable(ok).is_ok(), "{ok}");
+        }
+        assert!(matches!(writable(".skaldleaf/versions"), Err(VaultError::OutsideVault)));
     }
 }

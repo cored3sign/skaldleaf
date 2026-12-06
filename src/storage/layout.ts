@@ -1,7 +1,7 @@
 import { safeName } from "./names";
 
 /** Every kind of file a Skaldleaf vault holds. Order is the order shown in setup. */
-export const FILE_KINDS = ["overview", "bible", "characters", "scenes", "notes", "draft", "assets", "exports", "library", "universe"] as const;
+export const FILE_KINDS = ["overview", "bible", "characters", "scenes", "plotlines", "notes", "draft", "assets", "exports", "library", "universe"] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
 export type Layout = Record<FileKind, string>;
 
@@ -10,6 +10,7 @@ export const KIND_LABELS: Record<FileKind, string> = {
   bible: "Story bible",
   characters: "Characters",
   scenes: "Scenes",
+  plotlines: "Plotlines",
   notes: "Project notes",
   draft: "Screenplay draft",
   assets: "Assets",
@@ -25,6 +26,7 @@ export const PRESETS: { byStory: Layout; byType: Layout } = {
     bible: "Stories/{story}/Bible.md",
     characters: "Stories/{story}/Characters.md",
     scenes: "Stories/{story}/Scenes.md",
+    plotlines: "Stories/{story}/Plotlines.md",
     notes: "Stories/{story}/Notes.md",
     draft: "Stories/{story}/{story}.fountain",
     assets: "Stories/{story}/Assets/",
@@ -37,6 +39,7 @@ export const PRESETS: { byStory: Layout; byType: Layout } = {
     bible: "Bibles/{story} Bible.md",
     characters: "Characters/{story} Characters.md",
     scenes: "Scenes/{story} Scenes.md",
+    plotlines: "Plotlines/{story} Plotlines.md",
     notes: "Notes/{story} Notes.md",
     draft: "Scripts/{story}.fountain",
     assets: "Assets/{story}/",
@@ -60,7 +63,7 @@ export interface LayoutIssue {
   message: string;
 }
 
-export const PER_STORY_KINDS: readonly FileKind[] = ["overview", "bible", "characters", "scenes", "notes", "draft", "assets", "exports"];
+export const PER_STORY_KINDS: readonly FileKind[] = ["overview", "bible", "characters", "scenes", "plotlines", "notes", "draft", "assets", "exports"];
 const PER_STORY: ReadonlySet<FileKind> = new Set(PER_STORY_KINDS);
 const FOLDERS: ReadonlySet<FileKind> = new Set(["assets", "exports", "library"]);
 
@@ -191,6 +194,20 @@ export function isLayout(v: unknown): v is Layout {
 /** Parses `.skaldleaf/vault.json`; throws if it isn't a Skaldleaf vault config. */
 export function parseConfig(text: string): VaultConfig {
   const v = JSON.parse(text) as Partial<VaultConfig>;
+  if (v?.layout && typeof v.layout === "object" && typeof (v.layout as Partial<Layout>).plotlines !== "string") v.layout = upgradeLayout(v.layout);
   if (v?.skaldleaf !== 1 || typeof v.name !== "string" || !isLayout(v.layout)) throw new Error("BadConfig: the vault settings file can't be read");
   return { skaldleaf: 1, name: v.name, layout: v.layout, createdWith: typeof v.createdWith === "string" ? v.createdWith : "" };
+}
+
+/**
+ * Vaults made before plotlines existed have no pattern for them. Derive one next to the bible,
+ * and fall back to a preset path when that would clash with another file. Nothing is written to disk.
+ */
+function upgradeLayout(layout: Omit<Layout, "plotlines">): Layout {
+  const bible = typeof layout.bible === "string" ? layout.bible : PRESETS.byStory.bible;
+  const at = bible.lastIndexOf("Bible");
+  const derived = at >= 0 ? `${bible.slice(0, at)}Plotlines${bible.slice(at + 5)}` : `${bible.slice(0, bible.lastIndexOf("/") + 1)}{story} Plotlines.md`;
+  const candidates = [derived, PRESETS.byStory.plotlines, PRESETS.byType.plotlines];
+  const fits = (p: string) => !validateLayout({ ...layout, plotlines: p } as Layout).some((i) => i.kind === "plotlines");
+  return { ...layout, plotlines: candidates.find(fits) ?? derived } as Layout;
 }

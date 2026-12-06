@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRESETS, previewTree, resolvePath, validateLayout, type Layout } from "./layout";
+import { FILE_KINDS, PER_STORY_KINDS, PRESETS, parseConfig, previewTree, resolvePath, validateLayout, type Layout } from "./layout";
 
 const by = (patch: Partial<Layout>): Layout => ({ ...PRESETS.byStory, ...patch });
 
@@ -66,5 +66,34 @@ describe("layout templates", () => {
     const byType = previewTree(PRESETS.byType, ["Saltglass"]).split("\n");
     expect(byType).toContain("Scripts/");
     expect(byType).toContain("  Saltglass.fountain");
+  });
+});
+
+describe("phase 1 vault configs", () => {
+  const old = (layout: Partial<Layout>) => {
+    const { plotlines: _dropped, ...rest } = layout as Layout;
+    return JSON.stringify({ skaldleaf: 1, name: "Harbor Stories", layout: rest, createdWith: "0.1.0" });
+  };
+
+  it("parseConfig upgrades a phase-1 config with a derived plotlines path", () => {
+    expect(parseConfig(old(PRESETS.byStory)).layout.plotlines).toBe("Stories/{story}/Plotlines.md");
+    expect(parseConfig(old(PRESETS.byType)).layout.plotlines).toBe("Bibles/{story} Plotlines.md");
+    expect(parseConfig(old({ ...PRESETS.byStory, bible: "Stories/{story}/Story bible.md" })).layout.plotlines).toBe("Stories/{story}/{story} Plotlines.md");
+  });
+
+  it("a derived path that fails validation falls back to a preset path", () => {
+    const clash = { ...PRESETS.byStory, scenes: "Stories/{story}/Plotlines.md" };
+    expect(parseConfig(old(clash)).layout.plotlines).toBe("Plotlines/{story} Plotlines.md");
+  });
+
+  it("parseConfig keeps an existing plotlines pattern", () => {
+    const cfg = { skaldleaf: 1, name: "Harbor Stories", layout: { ...PRESETS.byStory, plotlines: "Stories/{story}/Threads.md" }, createdWith: "0.2.0" };
+    expect(parseConfig(JSON.stringify(cfg)).layout.plotlines).toBe("Stories/{story}/Threads.md");
+  });
+
+  it("plotlines is a per-story kind in both presets", () => {
+    expect(FILE_KINDS).toContain("plotlines");
+    expect(PER_STORY_KINDS).toContain("plotlines");
+    expect(resolvePath(PRESETS.byType, "plotlines", { story: "Saltglass" })).toBe("Plotlines/Saltglass Plotlines.md");
   });
 });
