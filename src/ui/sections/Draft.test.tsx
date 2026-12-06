@@ -142,3 +142,42 @@ describe("versions", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Restored v1. Your previous draft is saved as v2.");
   });
 });
+
+describe("draft changed in another app", () => {
+  const OTHER = "INT. GLASSWORKS - MORNING\n\nRewritten in another app.\n";
+
+  it("doesn't save over it; keeping your version saves theirs as a version first", async () => {
+    const { fs, user } = await open(/^Draft/);
+    const box = await screen.findByLabelText("Screenplay in Fountain format");
+    fs.files[DRAFT] = OTHER;
+    await user.click(box);
+    fireEvent.change(box, { target: { value: `${SCRIPT}Mine.` } });
+    await user.tab();
+    expect(await screen.findByText(/changed in another app/)).toBeInTheDocument();
+    expect(fs.files[DRAFT]).toBe(OTHER);
+    await user.click(screen.getByRole("button", { name: "Keep my version" }));
+    await vi.waitFor(() => expect(fs.files[DRAFT]).toBe(`${SCRIPT}Mine.`));
+    expect(Object.entries(fs.files).some(([p, t]) => p.startsWith(VDIR) && p.endsWith(".fountain") && t === OTHER)).toBe(true);
+  });
+
+  it("using their version keeps yours as a version", async () => {
+    const { fs, user } = await open(/^Draft/);
+    const box = await screen.findByLabelText("Screenplay in Fountain format");
+    fs.files[DRAFT] = OTHER;
+    await user.click(box);
+    fireEvent.change(box, { target: { value: `${SCRIPT}Mine.` } });
+    await user.tab();
+    await user.click(await screen.findByRole("button", { name: "Use the other app's version" }));
+    await vi.waitFor(() => expect(box).toHaveValue(OTHER));
+    expect(fs.files[DRAFT]).toBe(OTHER);
+    expect(Object.entries(fs.files).some(([p, t]) => p.startsWith(VDIR) && p.endsWith(".fountain") && t === `${SCRIPT}Mine.`)).toBe(true);
+  });
+
+  it("an untouched draft picks up the other app's change when the window regains focus", async () => {
+    const { fs } = await open(/^Draft/);
+    const box = await screen.findByLabelText("Screenplay in Fountain format");
+    fs.files[DRAFT] = OTHER;
+    fireEvent.focus(window);
+    await vi.waitFor(() => expect(box).toHaveValue(OTHER));
+  });
+});

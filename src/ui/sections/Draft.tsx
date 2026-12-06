@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pageCount, parseFountain, type FountainEl } from "../../domain/fountain";
 import { GUIDES } from "../../domain/guides";
 import { useVault } from "../../state/VaultContext";
-import { saveDraft, saveVersion, type Project, type SceneCard } from "../../storage/project";
+import { readDraft, saveDraft, saveVersion, type Project, type SceneCard } from "../../storage/project";
 import { animate, EASE_OUT, motionOK } from "../motion";
 import { useToast } from "../Toast";
 import { detail } from "./EditBlock";
@@ -47,6 +47,9 @@ function FountainDraft({ project, reload }: { project: Project; reload: () => Pr
   const [stamped, setStamped] = useState<number | null>(null);
   const saved = useRef(project.draft ?? "");
   const latest = useRef(text);
+  // The file's text when another app changed it since Skaldleaf last saved; nothing is written until the writer chooses.
+  const [conflict, setConflict] = useState<string | null>(null);
+  const conflictRef = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const preview = useRef<HTMLDivElement>(null);
@@ -61,9 +64,18 @@ function FountainDraft({ project, reload }: { project: Project; reload: () => Pr
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     const now = latest.current;
-    if (!fs || !config || now === saved.current) return;
+    if (!fs || !config || now === saved.current || conflictRef.current !== null) return;
     setStatus("Saving…");
     try {
+      const disk = (await readDraft(fs, config.layout, story)) ?? "";
+      if (disk !== saved.current) {
+        conflictRef.current = disk;
+        setConflict(disk);
+        setStatus("");
+        // Kept at once, so leaving the Draft before choosing can't lose it.
+        await saveVersion(fs, story, now, "Skaldleaf edits, when the draft changed in another app");
+        return;
+      }
       await saveDraft(fs, config.layout, story, now);
       saved.current = now;
       setError("");
@@ -74,6 +86,39 @@ function FountainDraft({ project, reload }: { project: Project; reload: () => Pr
       throw e;
     }
   }, [fs, config, story]);
+
+  // A reload (the window regained focus) brings the file's text; take it when nothing here is unsaved.
+  useEffect(() => {
+    const disk = project.draft ?? "";
+    if (disk === saved.current || latest.current !== saved.current || conflictRef.current !== null) return;
+    saved.current = disk;
+    latest.current = disk;
+    setText(disk);
+  }, [project.draft]);
+
+  const resolve = async (keep: "mine" | "theirs") => {
+    const theirs = conflictRef.current;
+    if (!fs || !config || theirs === null) return;
+    try {
+      const mine = latest.current;
+      if (keep === "mine") {
+        await saveVersion(fs, story, theirs, "From another app, before keeping the Skaldleaf draft");
+        await saveDraft(fs, config.layout, story, mine);
+        saved.current = mine;
+      } else {
+        saved.current = theirs;
+        latest.current = theirs;
+        setText(theirs);
+      }
+      conflictRef.current = null;
+      setConflict(null);
+      setError("");
+      setStatus("Saved");
+      await reload();
+    } catch (e) {
+      setError(`Skaldleaf couldn't settle the two versions. Both are still here. ${detail(e)}`);
+    }
+  };
 
   useEffect(
     () => () => {
@@ -202,6 +247,19 @@ function FountainDraft({ project, reload }: { project: Project; reload: () => Pr
             Written in Fountain, the plain-text screenplay format. Final Draft, Highland, Fade In and WriterDuet open it.{" "}
             <span aria-live="polite">{status}</span>
           </p>
+          {conflict !== null && (
+            <div className="error conflict" role="alert">
+              <p>This draft changed in another app since Skaldleaf last saved it. Nothing has been overwritten, and your edits are saved under Versions. Keeping yours saves the other app's text there too.</p>
+              <div className="edit-actions">
+                <button type="button" className="btn primary" onClick={() => void resolve("mine")}>
+                  Keep my version
+                </button>
+                <button type="button" className="btn" onClick={() => void resolve("theirs")}>
+                  Use the other app's version
+                </button>
+              </div>
+            </div>
+          )}
           {error && (
             <p className="error" role="alert">
               {error}
