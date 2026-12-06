@@ -1,0 +1,288 @@
+import type { Story, TaskState } from "../domain/types";
+import { parseNote, stringifyNote, updateFrontmatter } from "./frontmatter";
+import type { VaultFs } from "./fs";
+import { resolvePath, type Layout } from "./layout";
+import { appendSection, parseSections, removeSection, replaceSection, type Row, type Section } from "./sections";
+
+export type ItemKind = "bible" | "characters" | "scenes" | "plotlines";
+
+export interface BibleSection {
+  title: string;
+  /** The section's Markdown, heading excluded. */
+  body: string;
+  index: number;
+}
+export interface Character {
+  title: string;
+  role: string;
+  text: string;
+  page: Row[];
+  beneath: Row[];
+  instanceOf?: string;
+  overrides: string[];
+  detached: boolean;
+  detachNote?: string;
+  index: number;
+}
+export interface SceneCard {
+  title: string;
+  slug?: string;
+  act?: string;
+  what: string;
+  detail: string;
+  beneath: string;
+  text: string;
+  index: number;
+}
+export interface Plotline {
+  title: string;
+  text: string;
+  beats: string[];
+  index: number;
+}
+export interface ProjectNote {
+  where: string;
+  date: string;
+  text: string;
+}
+export interface Submission {
+  where: string;
+  type: string;
+  status: string;
+  sent: string;
+  deadline: string;
+  response: string;
+  followUp: string;
+}
+export interface VersionInfo {
+  n: number;
+  date: string;
+  note: string;
+}
+export interface Project {
+  story: Story;
+  synopsis: string;
+  landmarks: string[];
+  imported: string;
+  bible: BibleSection[];
+  characters: Character[];
+  scenes: SceneCard[];
+  plotlines: Plotline[];
+  notes: ProjectNote[];
+  submissions: Submission[];
+  draft: string | null;
+  versions: VersionInfo[];
+}
+
+const detail = (e: unknown) => (e instanceof Error ? e.message : String(e));
+export const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const versionsDir = (story: Story) => `.skaldleaf/versions/${story.key}`;
+const eolOf = (s: string) => (s.includes("\r\n") ? "\r\n" : "\n");
+
+async function readIf(fs: VaultFs, path: string): Promise<string | null> {
+  if (!(await fs.exists(path))) return null;
+  try {
+    return await fs.read(path);
+  } catch (e) {
+    throw new Error(`Skaldleaf couldn't read ${path}. ${detail(e)}`);
+  }
+}
+
+/** Frontmatter block (kept byte for byte) and body of a note. */
+function splitNote(text: string): { head: string; body: string } {
+  const { body, hasFrontmatter } = parseNote(text);
+  if (!hasFrontmatter || !text.endsWith(body)) return { head: "", body: text };
+  return { head: text.slice(0, text.length - body.length), body };
+}
+
+/** A section's own Markdown, heading line excluded. */
+function raw(body: string, s: Section): string {
+  const chunk = body.slice(s.start, s.end);
+  const nl = chunk.indexOf("\n");
+  return (nl < 0 ? "" : chunk.slice(nl + 1)).replace(/\r\n/g, "\n").trim();
+}
+const find = (sections: Section[], title: string) => sections.findIndex((s) => s.title.toLowerCase() === title.toLowerCase());
+const rowValue = (rows: Row[], field: string) => rows.find((r) => r.field.toLowerCase() === field.toLowerCase())?.value ?? "";
+const bullets = (text: string) => text.split("\n").filter((l) => /^- /.test(l)).map((l) => l.slice(2).trim());
+
+const NOTE = /^- \*\*(.+?)\*\* \((\d{4}-\d{2}-\d{2})\):\s?(.*)$/;
+function parseNotes(text: string): ProjectNote[] {
+  const notes: ProjectNote[] = [];
+  for (const line of text.split("\n")) {
+    const m = line.match(NOTE);
+    if (m) notes.push({ where: m[1], date: m[2], text: m[3] });
+    else if (notes.length && /^\s+\S/.test(line)) notes[notes.length - 1].text += `\n${line.trim()}`;
+  }
+  return notes;
+}
+
+const SUB_FIELDS: (keyof Submission)[] = ["where", "type", "status", "sent", "deadline", "response", "followUp"];
+const SUB_HEAD = "| Where | Type | Status | Sent | Deadline | Response | Follow-up |";
+const cells = (line: string) => line.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
+function parseSubmissions(text: string): Submission[] {
+  return text
+    .split("\n")
+    .filter((l) => l.trim().startsWith("|"))
+    .slice(2)
+    .map((l) => {
+      const c = cells(l);
+      return Object.fromEntries(SUB_FIELDS.map((f, i) => [f, c[i] ?? ""])) as unknown as Submission;
+    });
+}
+const cell = (v: string) => v.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
+
+export async function loadProject(fs: VaultFs, layout: Layout, story: Story): Promise<Project> {
+  const pathOf = (kind: Parameters<typeof resolvePath>[1]) => resolvePath(layout, kind, { story: story.key });
+  const overview = splitNote((await readIf(fs, story.path)) ?? "").body;
+  const ov = parseSections(overview).sections;
+  const ovRaw = (title: string) => {
+    const i = find(ov, title);
+    return i < 0 ? "" : raw(overview, ov[i]);
+  };
+  const side = async (kind: ItemKind | "notes") => {
+    const text = await readIf(fs, pathOf(kind));
+    const body = text === null ? "" : splitNote(text).body;
+    return { body, sections: parseSections(body).sections };
+  };
+  const [bible, chars, scenes, plots, notesFile] = await Promise.all([side("bible"), side("characters"), side("scenes"), side("plotlines"), side("notes")]);
+  const notesIdx = find(notesFile.sections, "Project notes");
+  const subsIdx = find(notesFile.sections, "Submissions");
+  const versionsText = await readIf(fs, `${versionsDir(story)}/versions.json`);
+  let versions: VersionInfo[] = [];
+  try {
+    const parsed: unknown = versionsText ? JSON.parse(versionsText) : [];
+    if (Array.isArray(parsed)) versions = parsed.filter((v) => v && typeof v.n === "number").map((v) => ({ n: v.n, date: String(v.date ?? ""), note: String(v.note ?? "") }));
+  } catch {
+    versions = [];
+  }
+  return {
+    story,
+    synopsis: ovRaw("Synopsis"),
+    landmarks: bullets(ovRaw("Landmarks")),
+    imported: ovRaw("Imported"),
+    bible: bible.sections.map((s, index) => ({ title: s.title, body: raw(bible.body, s), index })),
+    characters: chars.sections.map((s, index) => ({
+      title: s.title,
+      role: s.meta.role ?? "",
+      text: s.text,
+      page: s.page,
+      beneath: s.beneath,
+      instanceOf: s.meta.instance_of || undefined,
+      overrides: (s.meta.overrides ?? "").split(",").map((x) => x.trim()).filter(Boolean),
+      detached: s.meta.detached === "true",
+      detachNote: s.meta.detach_note || undefined,
+      index,
+    })),
+    scenes: scenes.sections.map((s, index) => ({
+      title: s.title,
+      slug: s.meta.slug || undefined,
+      act: s.meta.act || undefined,
+      what: rowValue(s.page, "What happens"),
+      detail: rowValue(s.page, "Background detail"),
+      beneath: rowValue(s.beneath, "Beneath"),
+      text: s.text,
+      index,
+    })),
+    plotlines: plots.sections.map((s, index) => ({ title: s.title, text: s.text, beats: s.list, index })),
+    notes: notesIdx < 0 ? [] : parseNotes(raw(notesFile.body, notesFile.sections[notesIdx])),
+    submissions: subsIdx < 0 ? [] : parseSubmissions(raw(notesFile.body, notesFile.sections[subsIdx])),
+    draft: await readIf(fs, pathOf("draft")),
+    versions,
+  };
+}
+
+/** Rewrites the body of a story's side file, creating it (with a small frontmatter) on first use. */
+async function editSide(fs: VaultFs, layout: Layout, story: Story, kind: ItemKind | "notes", edit: (body: string) => string): Promise<void> {
+  const path = resolvePath(layout, kind, { story: story.key });
+  const text = await readIf(fs, path);
+  if (text === null) {
+    await fs.write(path, stringifyNote({ skaldleaf: kind, story: story.title }, `\n${edit("")}`), { createNew: true });
+    return;
+  }
+  const { head, body } = splitNote(text);
+  await fs.write(path, head + edit(body));
+}
+
+/** Writes one item: `index` null appends a new section. */
+export async function saveSection(fs: VaultFs, layout: Layout, story: Story, kind: ItemKind, index: number | null, section: string): Promise<void> {
+  await editSide(fs, layout, story, kind, (body) => (index === null ? appendSection(body, section) : replaceSection(body, index, section)));
+}
+
+export async function removeItem(fs: VaultFs, layout: Layout, story: Story, kind: ItemKind, index: number): Promise<void> {
+  await editSide(fs, layout, story, kind, (body) => removeSection(body, index));
+}
+
+/** Sets a named section of a body, inserting it after `after` (or first) when it's missing. */
+function setNamed(body: string, title: string, content: string, after?: string): string {
+  const eol = eolOf(body);
+  const next = `## ${title}${eol}${content.trim() ? `${eol}${content.trim().replace(/\r?\n/g, eol)}${eol}` : ""}`;
+  const { sections } = parseSections(body);
+  const i = find(sections, title);
+  if (i >= 0) return replaceSection(body, i, next);
+  const a = after ? find(sections, after) : -1;
+  const at = a >= 0 ? sections[a].end : sections[0]?.start ?? body.length;
+  const before = body.slice(0, at);
+  const pad = before && !before.endsWith(eol + eol) ? (before.endsWith(eol) ? eol : eol + eol) : "";
+  const tail = body.slice(at);
+  return before + pad + next + (tail ? eol + tail : "");
+}
+
+export async function saveOverviewSection(fs: VaultFs, story: Story, title: "Synopsis" | "Landmarks", content: string): Promise<void> {
+  const text = await fs.read(story.path);
+  const { head, body } = splitNote(text);
+  await fs.write(story.path, head + setNamed(body, title, content, title === "Landmarks" ? "Synopsis" : undefined));
+}
+
+export async function addNote(fs: VaultFs, layout: Layout, story: Story, note: Omit<ProjectNote, "date">): Promise<void> {
+  const where = note.where.replace(/\*\*/g, "").trim() || "Whole project";
+  const line = `- **${where}** (${today()}): ${note.text.trim().replace(/\r?\n/g, " ")}`;
+  await editSide(fs, layout, story, "notes", (body) => {
+    const sections = parseSections(body).sections;
+    const i = find(sections, "Project notes");
+    const existing = i >= 0 ? raw(body, sections[i]) : "";
+    return setNamed(body, "Project notes", existing ? `${line}\n${existing}` : line);
+  });
+}
+
+export async function saveSubmissions(fs: VaultFs, layout: Layout, story: Story, rows: Submission[]): Promise<void> {
+  const table = [SUB_HEAD, `|${" --- |".repeat(SUB_FIELDS.length)}`, ...rows.map((r) => `| ${SUB_FIELDS.map((f) => cell(r[f])).join(" | ")} |`)].join("\n");
+  await editSide(fs, layout, story, "notes", (body) => setNamed(body, "Submissions", table, "Project notes"));
+}
+
+export async function saveDraft(fs: VaultFs, layout: Layout, story: Story, text: string): Promise<void> {
+  await fs.write(resolvePath(layout, "draft", { story: story.key }), text);
+}
+
+async function readVersions(fs: VaultFs, story: Story): Promise<VersionInfo[]> {
+  const text = await readIf(fs, `${versionsDir(story)}/versions.json`);
+  try {
+    const v: unknown = text ? JSON.parse(text) : [];
+    return Array.isArray(v) ? (v as VersionInfo[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveVersion(fs: VaultFs, story: Story, text: string, note: string): Promise<VersionInfo> {
+  const list = await readVersions(fs, story);
+  const info: VersionInfo = { n: list.reduce((m, v) => Math.max(m, v.n), 0) + 1, date: today(), note: note.trim() };
+  await fs.write(`${versionsDir(story)}/v${info.n}.fountain`, text, { createNew: true });
+  await fs.write(`${versionsDir(story)}/versions.json`, JSON.stringify([...list, info], null, 2));
+  return info;
+}
+
+export async function readVersion(fs: VaultFs, story: Story, n: number): Promise<string> {
+  return fs.read(`${versionsDir(story)}/v${n}.fountain`);
+}
+
+export async function setTask(fs: VaultFs, story: Story, id: string, status: TaskState | "open"): Promise<Story> {
+  const tasks = { ...story.tasks };
+  if (status === "open") delete tasks[id];
+  else tasks[id] = status;
+  const text = await fs.read(story.path);
+  await fs.write(story.path, updateFrontmatter(text, { tasks }));
+  return { ...story, tasks };
+}

@@ -1,11 +1,14 @@
 import { FORMS, isFormat, type Format } from "../domain/pipeline";
-import type { Story, StoryProblem } from "../domain/types";
+import type { Story, StoryProblem, TaskState } from "../domain/types";
 import { parseNote, stringifyNote, updateFrontmatter } from "./frontmatter";
 import type { VaultFs } from "./fs";
 import { overviewMatcher, PER_STORY_KINDS, resolvePath, type FileKind, type Layout } from "./layout";
 import { safeName } from "./names";
 
 const BODY = "## Synopsis\n\n## Notes\n";
+const text_ = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined);
+const readTasks = (v: unknown): Record<string, TaskState> =>
+  Object.fromEntries(Object.entries(v && typeof v === "object" ? (v as Record<string, unknown>) : {}).filter((e): e is [string, TaskState] => e[1] === "doing" || e[1] === "done"));
 const clampStage = (n: number) => Math.min(8, Math.max(1, Math.round(n) || 1));
 const today = () => {
   const d = new Date();
@@ -48,6 +51,10 @@ export async function listStories(fs: VaultFs, layout: Layout): Promise<{ storie
       stage: clampStage(Number(d.stage)),
       logline: typeof d.logline === "string" ? d.logline : "",
       importedFrom: typeof d.imported_from === "string" ? d.imported_from : undefined,
+      genre: text_(d.genre),
+      tone: text_(d.tone),
+      comps: text_(d.comps),
+      tasks: readTasks(d.tasks),
       path,
     });
   }
@@ -90,7 +97,7 @@ export async function createStory(fs: VaultFs, layout: Layout, input: NewStory):
   data.created = today();
   const body = input.body ? `${BODY}\n## Imported\n\n${input.body.trimEnd()}\n` : BODY;
   await fs.write(path, stringifyNote(data, body), { createNew: true });
-  return { key, title, format: input.format, form: input.form, stage: 1, logline: input.logline ?? "", importedFrom: input.importedFrom, path };
+  return { key, title, format: input.format, form: input.form, stage: 1, logline: input.logline ?? "", importedFrom: input.importedFrom, tasks: {}, path };
 }
 
 async function patch(fs: VaultFs, story: Story, values: Record<string, unknown>) {
