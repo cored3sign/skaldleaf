@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { MemoryFs } from "./fs";
+import { PRESETS } from "./layout";
+import { createStory, ensureFile, listStories, setLogline, setStage } from "./stories";
+import { sampleFiles } from "../test/sampleVault";
+
+const L = PRESETS.byStory;
+
+describe("stories", () => {
+  it("listStories reads the sample vault", async () => {
+    const { stories, problems } = await listStories(new MemoryFs(sampleFiles()), L);
+    expect(problems).toEqual([]);
+    expect(stories.map((s) => s.title)).toEqual(["Lanternfall", "Saltglass", "The Lighthouse Ledger"]);
+    const salt = stories.find((s) => s.title === "Saltglass")!;
+    expect(salt).toMatchObject({ key: "Saltglass", format: "film", stage: 3, path: "Stories/Saltglass/Saltglass.md" });
+  });
+
+  it("listStories skips malformed notes and reports them", async () => {
+    const fs = new MemoryFs({
+      ...sampleFiles(),
+      "Stories/Broken/Broken.md": "---\nstage: [\n---\n",
+      "Stories/Odd/Odd.md": "---\nskaldleaf: story\ntitle: Odd\nformat: poem\nstage: 1\n---\n",
+      "Stories/Plain/Plain.md": "Just some text I wrote by hand.\n",
+    });
+    const { stories, problems } = await listStories(fs, L);
+    expect(stories).toHaveLength(3);
+    expect(problems).toEqual([
+      { path: "Stories/Broken/Broken.md", reason: "invalid frontmatter" },
+      { path: "Stories/Odd/Odd.md", reason: "unknown format: poem" },
+      { path: "Stories/Plain/Plain.md", reason: "missing frontmatter" },
+    ]);
+  });
+
+  it("listStories ignores section files beside the overview", async () => {
+    const fs = new MemoryFs({ ...sampleFiles(), "Stories/Saltglass/Characters.md": "## Odile\n" });
+    expect((await listStories(fs, L)).problems).toEqual([]);
+  });
+
+  it("createStory writes exactly one file", async () => {
+    const fs = new MemoryFs(sampleFiles());
+    const story = await createStory(fs, L, { title: "Tin Crown", format: "film", form: "Feature film" });
+    expect(fs.writes).toEqual(["Stories/Tin Crown/Tin Crown.md"]);
+    expect(story).toMatchObject({ key: "Tin Crown", title: "Tin Crown", stage: 1, format: "film", form: "Feature film" });
+    expect(fs.files["Stories/Tin Crown/Tin Crown.md"]).toMatch(/^---\nskaldleaf: story\ntitle: Tin Crown\n/);
+  });
+
+  it("createStory avoids collisions and round-trips unicode", async () => {
+    const fs = new MemoryFs(sampleFiles());
+    expect((await createStory(fs, L, { title: "Saltglass", format: "film", form: "Short" })).key).toBe("Saltglass 2");
+    await createStory(fs, L, { title: "Ночной дозор", format: "book", form: "Novel" });
+    const titles = (await listStories(fs, L)).stories.map((s) => s.title);
+    expect(titles).toContain("Ночной дозор");
+    expect(titles.filter((t) => t === "Saltglass")).toHaveLength(2);
+  });
+
+  it("createStory follows the byType layout", async () => {
+    const fs = new MemoryFs({});
+    await createStory(fs, PRESETS.byType, { title: "Tin Crown", format: "film", form: "Feature film" });
+    expect(fs.writes).toEqual(["Stories/Tin Crown.md"]);
+    expect((await listStories(fs, PRESETS.byType)).stories[0].title).toBe("Tin Crown");
+  });
+
+  it("ensureFile creates on first use only", async () => {
+    const fs = new MemoryFs(sampleFiles());
+    const salt = (await listStories(fs, L)).stories.find((s) => s.key === "Saltglass")!;
+    expect(await ensureFile(fs, L, "characters", salt, "# Characters\n")).toBe("Stories/Saltglass/Characters.md");
+    await ensureFile(fs, L, "characters", salt, "# Characters\n");
+    expect(fs.writes).toEqual(["Stories/Saltglass/Characters.md"]);
+  });
+
+  it("setStage clamps and preserves other content", async () => {
+    const fs = new MemoryFs(sampleFiles());
+    const path = "Stories/Saltglass/Saltglass.md";
+    fs.files[path] = fs.files[path].replace("stage: 3\n", "stage: 3\nmykey: keep\n") + "My own words.\n";
+    const salt = (await listStories(fs, L)).stories.find((s) => s.key === "Saltglass")!;
+    expect((await setStage(fs, salt, 9)).stage).toBe(8);
+    expect(fs.files[path]).toContain("stage: 8\nmykey: keep\n");
+    expect(fs.files[path].endsWith("My own words.\n")).toBe(true);
+    expect((await setStage(fs, salt, 0)).stage).toBe(1);
+  });
+
+  it("setLogline updates only the logline", async () => {
+    const fs = new MemoryFs(sampleFiles());
+    const salt = (await listStories(fs, L)).stories.find((s) => s.key === "Saltglass")!;
+    const before = fs.files[salt.path];
+    const after = await setLogline(fs, salt, "Two rivals, one furnace.");
+    expect(after.logline).toBe("Two rivals, one furnace.");
+    expect(fs.files[salt.path].replace(/^logline: .*$/m, "")).toBe(before.replace(/^logline: .*$/m, ""));
+  });
+
+  it("MemoryFs rejects paths that leave the vault", async () => {
+    const fs = new MemoryFs({});
+    await expect(fs.write("../x.md", "")).rejects.toThrow(/OutsideVault/);
+    await expect(fs.write("/tmp/x.md", "")).rejects.toThrow(/OutsideVault/);
+  });
+});
