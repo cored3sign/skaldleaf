@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 // Motion budget (design.md §8): animations run only in Full motion and when the system allows them.
 export const EASE_OUT = "cubic-bezier(.16,1,.3,1)";
 export const SPRING = "cubic-bezier(.34,1.56,.64,1)";
@@ -18,4 +19,21 @@ export function drawStroke(path: SVGGeometryElement, opts: KeyframeAnimationOpti
   if (typeof path.getTotalLength !== "function") return null;
   const len = path.getTotalLength();
   return animate(path, [{ strokeDasharray: `${len} ${len}`, strokeDashoffset: len }, { strokeDasharray: `${len} ${len}`, strokeDashoffset: 0 }], { easing: EASE_OUT, fill: "backwards", ...opts });
+}
+
+/** motionOK() that re-renders when Calm mode or the system's reduced-motion setting changes. */
+export function useMotionOK(): boolean {
+  const [ok, setOk] = useState(motionOK);
+  useEffect(() => {
+    const update = () => setOk(motionOK());
+    const observer = typeof MutationObserver === "function" ? new MutationObserver(update) : null;
+    observer?.observe(document.body, { attributes: true, attributeFilter: ["data-motion"] });
+    const mq = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    mq?.addEventListener?.("change", update);
+    return () => {
+      observer?.disconnect();
+      mq?.removeEventListener?.("change", update);
+    };
+  }, []);
+  return ok;
 }
