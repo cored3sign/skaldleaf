@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Main window: core, folder/file pickers, and app settings. All vault file access goes through Skaldleaf's own scoped commands.",
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:allow-open", "store:default"]
+}

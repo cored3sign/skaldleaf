@@ -1,14 +1,42 @@
 {
   "name": "skaldleaf",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "A local narrative world-building studio: develop screenplays, books, and game stories from a Markdown vault.",
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "test": "vitest run",
+    "tauri": "tauri",
     "prepare": "git config core.hooksPath .githooks",
     "privacy:scan": "node scripts/privacy-scan.mjs --tree",
     "privacy:history": "node scripts/privacy-scan.mjs --history",
     "privacy:digests": "node scripts/privacy-scan.mjs --build-digests"
+  },
+  "dependencies": {
+    "@fontsource-variable/newsreader": "^5.3.0",
+    "@fontsource/barlow-semi-condensed": "^5.3.0",
+    "@fontsource/courier-prime": "^5.3.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-store": "^2.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.0.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   }
 }

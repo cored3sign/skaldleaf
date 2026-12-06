@@ -21,3 +21,6 @@ scan.key
 
 # Raw design source files (large originals; cut assets live in assets/brand/)
 artifacts/
+
+# Tauri / build output
+src-tauri/gen/

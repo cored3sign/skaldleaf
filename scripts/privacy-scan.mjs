@@ -25,6 +25,9 @@ const ALLOW_FILE = join(CONFIG_DIR, "allow-terms.txt");
 const KEY_FILE = join(CONFIG_DIR, "scan.key");
 const DIGESTS_FILE = ".privacy/digests.txt";
 const SKIP_CONTENT = new Set([DIGESTS_FILE]);
+// Generated dependency lockfiles list third-party package names only, so private-term
+// matching is skipped there (owner-approved 2026-12-05). Generic rules still apply.
+const SKIP_TERMS = /(^|\/)(Cargo\.lock|package-lock\.json)$/;
 const DIGEST_HEX = 24;    // 96-bit truncated HMAC
 const PAD_TO = 512;       // digests file is padded with random entries to a multiple of this
 const CI = !!process.env.CI || process.argv.includes("--ci");
@@ -37,6 +40,7 @@ const EMAIL_OK = [
   /^noreply@anthropic\.com$/i,
   /@example\.(com|org|net)$/i,
   /\.(example|invalid|test|localhost)$/i,
+  /^[^@]*@\d+x\.(png|jpe?g|gif|webp|svg|ico|icns|pdf)$/i, // retina asset names like icon@2x.png
 ];
 const RULES = [
   { id: "home-path", re: /(?:\/Users|\/home)\/(?!(?:you|me|example|runner|USER|username|name)\b)[A-Za-z0-9._-]+/g },
@@ -101,6 +105,7 @@ function report(where, rule, text) {
 
 function scanText(where, text, matcher) {
   if (text.includes("\u0000")) return; // binary
+  if (SKIP_TERMS.test(where.replace(/[:@ ].*$/, ""))) matcher = { mode: "none" };
   const lines = text.split("\n");
   // generic rules, per line
   lines.forEach((line, i) => {

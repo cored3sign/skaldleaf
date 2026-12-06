@@ -1,0 +1,8 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--sea-d); outline-offset: 2px; }
+.bar { position: sticky; top: 0; z-index: 20; height: 62px; display: flex; align-items: center; gap: 34px; padding: 0 32px; background: var(--bar); color: var(--bar-ink); -webkit-user-select: none; user-select: none; }
+.bar .lockup { display: block; height: 30px; width: auto; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }
