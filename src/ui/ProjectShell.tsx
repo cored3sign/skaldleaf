@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { FORMAT_LABELS, PIPELINES } from "../domain/pipeline";
-import type { Story } from "../domain/types";
 import { useVault } from "../state/VaultContext";
-import { setLogline, setStage } from "../storage/stories";
+import { setStage } from "../storage/stories";
 import { Contours } from "./Contours";
 import { FORMAT_TINTS } from "./formats";
 import { animate, drawStroke, EASE_OUT, motionOK, SPRING } from "./motion";
 import { NotesRail } from "./NotesRail";
 import { RouteLine } from "./RouteLine";
+import { Bible } from "./sections/Bible";
+import { Overview } from "./sections/Overview";
 import { useToast } from "./Toast";
 import { useProject } from "./useProject";
 
@@ -175,66 +176,19 @@ export function ProjectShell({ storyKey, onBack }: { storyKey: string; onBack: (
               {loadError}
             </p>
           )}
-          {section === "Overview" ? <Overview story={story} /> : <Later name={section} />}
+          {!project ? (
+            !loadError && <p className="sub">Reading {story.title}…</p>
+          ) : section === "Overview" ? (
+            <Overview story={story} project={project} reload={reload} />
+          ) : section === "Story bible" ? (
+            <Bible project={project} reload={reload} />
+          ) : (
+            <Later name={section} />
+          )}
         </div>
         {rail && <NotesRail project={project} reload={reload} />}
       </div>
     </>
-  );
-}
-
-function Overview({ story }: { story: Story }) {
-  const { fs, refresh } = useVault();
-  const [draft, setDraft] = useState(story.logline);
-  const [saved, setSaved] = useState("");
-  const [error, setError] = useState("");
-
-  useEffect(() => setDraft(story.logline), [story.logline]);
-
-  const save = async () => {
-    const next = draft.trim();
-    if (!fs || next === story.logline) return;
-    try {
-      await setLogline(fs, story, next);
-      setError("");
-      await refresh();
-      setSaved("Saved");
-    } catch (e) {
-      setError(`Skaldleaf couldn't save the logline. ${detail(e)}`);
-    }
-  };
-
-  return (
-    <div className="panel">
-      <h2>Overview</h2>
-      <p className="sub">
-        {story.form} · {FORMAT_LABELS[story.format]}
-      </p>
-      <label className="lbl" htmlFor="logline">
-        Logline
-      </label>
-      <textarea
-        id="logline"
-        className="logline-edit"
-        rows={3}
-        value={draft}
-        placeholder="One or two sentences: who wants what, and what stands in the way."
-        onChange={(e) => {
-          setDraft(e.target.value);
-          setSaved("");
-        }}
-        onBlur={() => void save()}
-      />
-      <p className="saved" aria-live="polite">
-        {saved}
-      </p>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {story.importedFrom && <p className="sub">{`Imported from ${story.importedFrom}`}</p>}
-    </div>
   );
 }
 

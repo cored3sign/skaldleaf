@@ -254,6 +254,18 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 .section-head h3 { margin: 22px 0 8px; font: 600 21px var(--story); }
 .imported > summary { cursor: pointer; font-weight: 600; color: var(--ink2); }
 .edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.md table { width: 100%; margin: 0 0 14px; border-collapse: collapse; font: 400 15px/1.4 var(--ui); }
+.md th, .md td { padding: 6px 8px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+.md pre { overflow-x: auto; margin: 0 0 12px; padding: 10px 12px; border-radius: 6px; background: var(--paper); font: 400 14px/1.5 var(--page); }
+.md code { font-family: var(--page); font-size: .92em; }
+.md hr { margin: 18px 0; border: 0; border-top: 1px solid var(--rule); }
+.md .badge.ai { margin-right: 6px; vertical-align: 1px; }
+.editblock { margin: 6px 0 14px; }
+.editblock .field { width: 100%; margin-bottom: 10px; }
+.bible-section + .bible-section { margin-top: 6px; padding-top: 4px; border-top: 1px solid var(--rule); }
+.starters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.imported { margin-top: 18px; }
+.imported .md { margin-top: 10px; }
 
 /* Toast and tweaks */
 .toast { position: fixed; left: 50%; bottom: 26px; z-index: 40; display: flex; gap: 10px; align-items: center; padding: 11px 18px; border-radius: 8px; background: #1b2b34; color: #fff; font-weight: 600; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .5); transform: translate(-50%, 160%); transition: transform .5s var(--ease-spring); pointer-events: none; }
