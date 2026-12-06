@@ -43,4 +43,50 @@ describe("frontmatter", () => {
   it("stringifyNote writes frontmatter then body", () => {
     expect(stringifyNote({ skaldleaf: "story", stage: 1 }, "## Synopsis\n")).toBe("---\nskaldleaf: story\nstage: 1\n---\n## Synopsis\n");
   });
+
+  it("a line ending in --- doesn't close the frontmatter", () => {
+    const text = "---\ntitle: X\nlogline: a pause---\nstage: 2\n---\nBody\n";
+    expect(parseNote(text).data).toEqual({ title: "X", logline: "a pause---", stage: 2 });
+    expect(updateFrontmatter(text, { stage: 3 })).toBe("---\ntitle: X\nlogline: a pause---\nstage: 3\n---\nBody\n");
+  });
+
+  it("reads and updates an empty frontmatter block", () => {
+    expect(parseNote("---\n---\nBody")).toMatchObject({ data: {}, body: "Body", hasFrontmatter: true });
+    expect(updateFrontmatter("---\n---\nBody", { stage: 1 })).toBe("---\nstage: 1\n---\nBody");
+  });
+
+  it("updateFrontmatter leaves every other line exactly as it was", () => {
+    const text = [
+      "---",
+      "title: Saltglass  # working title",
+      "tags: [a, b]",
+      "aliases:",
+      "- Glass",
+      "- Furnace",
+      "color: 0x1F",
+      "summary: two rivals",
+      "  share one furnace",
+      "stage: 2",
+      "mykey: keep",
+      "---",
+      "## Notes",
+      "",
+    ].join("\n");
+    expect(updateFrontmatter(text, { stage: 3 })).toBe(text.replace("stage: 2", "stage: 3"));
+  });
+
+  it("CRLF notes keep their line endings", () => {
+    const text = "---\r\ntitle: X\r\nlogline: old\r\nstage: 1\r\n---\r\nBody\r\n";
+    expect(updateFrontmatter(text, { logline: "new" })).toBe(text.replace("logline: old", "logline: new"));
+    expect(updateFrontmatter(text, { form: "Short" })).toBe(text.replace("stage: 1\r\n", "stage: 1\r\nform: Short\r\n"));
+  });
+
+  it("adds a missing key at the end of the block and quotes values that need it", () => {
+    expect(updateFrontmatter("---\ntitle: X\n---\nBody", { stage: 1 })).toBe("---\ntitle: X\nstage: 1\n---\nBody");
+    expect(updateFrontmatter("---\nlogline:\nstage: 1\n---\n", { logline: "x" })).toBe("---\nlogline: x\nstage: 1\n---\n");
+    for (const logline of ["Who: me", "line one\nline two", "# not a comment", ""]) {
+      const out = updateFrontmatter("---\ntitle: X\nlogline: old\nstage: 1\n---\n", { logline });
+      expect(parseNote(out).data).toEqual({ title: "X", logline, stage: 1 });
+    }
+  });
 });

@@ -1,4 +1,4 @@
-import { parseDocument, stringify } from "yaml";
+import { isMap, isScalar, parseDocument, stringify } from "yaml";
 
 export interface ParsedNote {
   data: Record<string, unknown>;
@@ -9,11 +9,25 @@ export interface ParsedNote {
 
 // lineWidth 0: never fold long values (loglines) across lines.
 const YAML_OPTS = { lineWidth: 0 } as const;
-const FENCE = /^---\r?\n([\s\S]*?)\r?\n?---(?:\r?\n|$)/;
+// The closing fence must be a line of its own; a value ending in "---" doesn't close the block.
+const FENCE = /^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/;
+const OPEN = /^---[ \t]*\r?\n/;
 
-function split(text: string): { yamlText: string; body: string } | null {
+interface Parts {
+  yamlText: string;
+  /** Offset of the YAML text in the note. */
+  start: number;
+  /** True when there's no line at all between the fences. */
+  empty: boolean;
+  body: string;
+  eol: string;
+}
+
+function split(text: string): Parts | null {
   const m = FENCE.exec(text);
-  return m ? { yamlText: m[1], body: text.slice(m[0].length) } : null;
+  if (!m) return null;
+  const open = OPEN.exec(text)![0];
+  return { yamlText: m[1] ?? "", start: open.length, empty: m[1] === undefined, body: text.slice(m[0].length), eol: open.endsWith("\r\n") ? "\r\n" : "\n" };
 }
 
 export function parseNote(text: string): ParsedNote {
@@ -22,18 +36,59 @@ export function parseNote(text: string): ParsedNote {
   const doc = parseDocument(parts.yamlText);
   if (doc.errors.length) return { data: {}, body: parts.body, hasFrontmatter: true, error: doc.errors[0].message };
   const data = doc.toJS();
-  const isMap = data !== null && typeof data === "object" && !Array.isArray(data);
-  return { data: isMap ? (data as Record<string, unknown>) : {}, body: parts.body, hasFrontmatter: true };
+  const isObj = data !== null && typeof data === "object" && !Array.isArray(data);
+  return { data: isObj ? (data as Record<string, unknown>) : {}, body: parts.body, hasFrontmatter: true };
 }
 
-/** Sets keys in a note's frontmatter, keeping every other key, comment, and the body as they were. */
+/** The YAML for `key: value`, minus the key, e.g. `"Who: me"` or a `|-` block. */
+function valueSource(key: string, value: unknown, eol: string): string {
+  const line = stringify({ [key]: value }, YAML_OPTS).replace(/\n$/, "");
+  return line.slice(line.indexOf(":") + 1).replace(/^ /, "").replace(/\n/g, eol);
+}
+
+/** Replaces only the edited values' source text, so every other line stays byte-for-byte. */
+function splice(parts: Parts, patch: Record<string, unknown>): string | null {
+  let yaml = parts.yamlText;
+  for (const [key, value] of Object.entries(patch)) {
+    const doc = parseDocument(yaml);
+    if (doc.errors.length) return null;
+    if (yaml.trim() && !isMap(doc.contents)) return null;
+    const pair = isMap(doc.contents) ? doc.contents.items.find((p) => isScalar(p.key) && p.key.value === key) : undefined;
+    const src = valueSource(key, value, parts.eol);
+    if (!pair) {
+      const line = `${key}: ${src}`;
+      yaml = yaml ? `${yaml}${parts.eol}${line}` : line;
+      continue;
+    }
+    const range = (pair.value as { range?: [number, number, number] } | null)?.range;
+    if (!range) return null;
+    const [from, to] = range;
+    const pad = from === to && yaml[from - 1] === ":" ? " " : "";
+    yaml = yaml.slice(0, from) + pad + src + yaml.slice(to);
+  }
+  return yaml;
+}
+
+/** Sets keys in a note's frontmatter, keeping every other key, comment, line ending, and the body as they were. */
 export function updateFrontmatter(text: string, patch: Record<string, unknown>): string {
   const parts = split(text);
   if (!parts) return stringifyNote(patch, text);
-  const doc = parseDocument(parts.yamlText);
-  if (doc.errors.length) throw new Error(`Can't update a note with invalid frontmatter: ${doc.errors[0].message}`);
-  for (const [k, v] of Object.entries(patch)) doc.set(k, v);
-  return `---\n${doc.toString(YAML_OPTS)}---\n${parts.body}`;
+  const check = parseDocument(parts.yamlText);
+  if (check.errors.length) throw new Error(`Can't update a note with invalid frontmatter: ${check.errors[0].message}`);
+
+  const yaml = splice(parts, patch);
+  if (yaml !== null) {
+    const head = text.slice(0, parts.start);
+    const tail = text.slice(parts.start + parts.yamlText.length);
+    const out = parts.empty ? `${head}${yaml}${parts.eol}${tail}` : `${head}${yaml}${tail}`;
+    const back = parseNote(out);
+    const before = parseNote(text).data;
+    const ok = !back.error && back.body === parts.body && Object.entries({ ...before, ...patch }).every(([k, v]) => JSON.stringify(back.data[k]) === JSON.stringify(v));
+    if (ok) return out;
+  }
+  // Fallback: rewrite the block through the YAML library (keeps keys and comments, may reformat).
+  for (const [k, v] of Object.entries(patch)) check.set(k, v);
+  return `---${parts.eol}${check.toString(YAML_OPTS).replace(/\n/g, parts.eol)}---${parts.eol}${parts.body}`;
 }
 
 export function stringifyNote(data: Record<string, unknown>, body: string): string {
