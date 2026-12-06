@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "./App";
 import { MemoryFs } from "./storage/fs";
@@ -24,4 +24,20 @@ describe("App shell", () => {
     await user.click(screen.getByRole("button", { name: "All stories" }));
     expect(await screen.findByRole("heading", { name: "Your stories" })).toBeInTheDocument();
   });
+
+  it("moves between the atlas views from the top bar", async () => {
+    const user = userEvent.setup();
+    render(<App fs={new MemoryFs(sampleFiles())} config={sampleConfig()} />);
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(screen.getByRole("button", { name: "Stories" })).toHaveAttribute("aria-current", "page");
+    await user.click(within(nav).getByRole("button", { name: "Library" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Library" })).toBeInTheDocument();
+    await user.click(within(nav).getByRole("button", { name: "Universes" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Universes" })).toBeInTheDocument();
+    await user.click(within(nav).getByRole("button", { name: "Guide" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Field guide" })).toBeInTheDocument();
+    await user.click(within(nav).getByRole("button", { name: "Stories" }));
+    expect(await screen.findByRole("heading", { name: "Your stories" })).toBeInTheDocument();
+  });
 });
+

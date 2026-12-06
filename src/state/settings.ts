@@ -33,3 +33,20 @@ export async function loadTemplates(): Promise<Record<string, Layout>> {
 export async function saveTemplate(name: string, layout: Layout): Promise<void> {
   await put("templates", { ...(await loadTemplates()), [name]: { ...layout } });
 }
+
+export interface Look {
+  theme: "day" | "night";
+  motion: "full" | "calm";
+}
+
+export async function loadLook(): Promise<Look> {
+  const v = (await store.get<unknown>("look")) as Partial<Look> | undefined;
+  return {
+    theme: v?.theme === "night" ? "night" : "day",
+    motion: v?.motion === "calm" ? "calm" : "full",
+  };
+}
+
+export async function saveLook(look: Look): Promise<void> {
+  await put("look", { ...look });
+}

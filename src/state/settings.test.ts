@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PRESETS } from "../storage/layout";
 import { storeData } from "../test/tauri";
-import { addRecent, loadRecent, loadTemplates, removeRecent, saveTemplate } from "./settings";
+import { addRecent, loadLook, loadRecent, loadTemplates, removeRecent, saveLook, saveTemplate } from "./settings";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/plugin-store", async () => ({ LazyStore: (await import("../test/tauri")).MemoryStore }));
@@ -25,5 +25,13 @@ describe("settings", () => {
     expect(await loadTemplates()).toEqual({});
     await saveTemplate("Screenplays", PRESETS.byType);
     expect(await loadTemplates()).toEqual({ Screenplays: PRESETS.byType });
+  });
+
+  it("remembers the atlas look, defaulting to day and full motion", async () => {
+    expect(await loadLook()).toEqual({ theme: "day", motion: "full" });
+    await saveLook({ theme: "night", motion: "calm" });
+    expect(await loadLook()).toEqual({ theme: "night", motion: "calm" });
+    storeData.set("look", { theme: "sepia", motion: 3 });
+    expect(await loadLook()).toEqual({ theme: "day", motion: "full" });
   });
 });
