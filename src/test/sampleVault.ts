@@ -27,7 +27,7 @@ export function sampleWorld(): Record<string, string> {
       "## Synopsis\n\n## Notes\n",
       `## Synopsis
 
-Wren Halloway keeps the harbor's arrivals ledger and has never logged a ship that wasn't there. One night the ledger shows the *Marisol* docked at 2:10, hours before any ship could reach the breakwater. While an inspector arrives to close the lighthouse for good, Wren has until dawn's tide to decide whether to correct the record or row out and meet whatever is coming.
+Wren Halloway keeps the harbor's arrivals ledger and has never logged a ship that wasn't there. One night the ledger shows the *Marisol* docked at 2:10, hours before any ship could reach the breakwater. While an inspector arrives to close the lighthouse for good, Wren has until the morning tide to decide whether to correct the record or row out and meet whatever is coming.
 
 ## Landmarks
 
