@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Markdown } from "../Markdown";
 import type { Row } from "../../storage/sections";
 import { useVault } from "../../state/VaultContext";
 import { clearOverride, detach as detachFromLibrary, overrideField, readLibrary, resolveInstance, type LibraryItem, type Resolved } from "../../storage/library";
@@ -173,7 +174,11 @@ export function Characters({ project, reload }: { project: Project; reload: () =
                 {resolved && <Rows rows={resolved.rows.beneath} resolved={resolved} linked={linked} layer="beneath" onValue={setValue} onAdd={addField} onOverride={toggleOverride} />}
               </div>
               <div className="surface" data-testid="surface" aria-hidden={layer !== "page"} inert={layer !== "page"}>
-                {c.text.trim() && <p className="ctext">{c.text}</p>}
+                {c.text.trim() && (
+                  <div className="ctext">
+                    <Markdown text={c.text} />
+                  </div>
+                )}
                 {resolved && <Rows rows={resolved.rows.page} resolved={resolved} linked={linked} layer="page" onValue={setValue} onAdd={addField} onOverride={toggleOverride} />}
               </div>
             </div>

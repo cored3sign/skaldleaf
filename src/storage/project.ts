@@ -69,6 +69,8 @@ export interface Project {
   story: Story;
   synopsis: string;
   landmarks: string[];
+  /** The Landmarks section as written, for editing without losing a lead sentence or the writer's markers. */
+  landmarksText: string;
   imported: string;
   bible: BibleSection[];
   characters: Character[];
@@ -112,7 +114,8 @@ function raw(body: string, s: Section): string {
 }
 const find = (sections: Section[], title: string) => sections.findIndex((s) => s.title.toLowerCase() === title.toLowerCase());
 const rowValue = (rows: Row[], field: string) => rows.find((r) => r.field.toLowerCase() === field.toLowerCase())?.value ?? "";
-const bullets = (text: string) => text.split("\n").filter((l) => /^- /.test(l)).map((l) => l.slice(2).trim());
+const ITEM = /^\s*(?:[-*+]|\d+[.)])\s+/;
+const bullets = (text: string) => text.split("\n").filter((l) => ITEM.test(l)).map((l) => l.replace(ITEM, "").trim());
 
 const NOTE = /^- \*\*(.+?)\*\* \((\d{4}-\d{2}-\d{2})\):\s?(.*)$/;
 function parseNotes(text: string): ProjectNote[] {
@@ -168,12 +171,13 @@ export async function loadProject(fs: VaultFs, layout: Layout, story: Story): Pr
     story,
     synopsis: ovRaw("Synopsis"),
     landmarks: bullets(ovRaw("Landmarks")),
+    landmarksText: ovRaw("Landmarks"),
     imported: ovRaw("Imported"),
     bible: bible.sections.map((s, index) => ({ title: s.title, body: raw(bible.body, s), index })),
     characters: chars.sections.map((s, index) => ({
       title: s.title,
       role: s.meta.role ?? "",
-      text: s.text,
+      text: s.rest,
       page: s.page,
       beneath: s.beneath,
       instanceOf: s.meta.instance_of || undefined,
@@ -190,7 +194,7 @@ export async function loadProject(fs: VaultFs, layout: Layout, story: Story): Pr
       what: rowValue(s.page, "What happens"),
       detail: rowValue(s.page, "Background detail"),
       beneath: rowValue(s.beneath, "Beneath"),
-      text: s.text,
+      text: s.rest,
       meta: s.meta,
       rows: { page: s.page, beneath: s.beneath },
       index,

@@ -247,14 +247,20 @@ function EntryTools({ u, entry, reload, onSaved }: { u: UniverseData; entry: Uni
   const { fs, stories } = useVault();
   const toast = useToast();
   const [mode, setMode] = useState<"add" | "edit" | null>(null);
+  // The entry being edited, fixed when editing starts: picking another marker closes the form instead of retargeting it.
+  const [editing, setEditing] = useState<UniverseEntry | null>(null);
   const [linking, setLinking] = useState("");
+  const shown = entry?.index ?? null;
+  useEffect(() => {
+    if (mode === "edit" && editing && editing.index !== shown) setMode(null);
+  }, [mode, editing, shown]);
   const [error, setError] = useState("");
   const unlinked = stories.filter((s) => !u.stories.some((t) => t.toLowerCase() === s.title.toLowerCase()));
 
   const save = async (e: Omit<UniverseEntry, "index">) => {
     if (!fs) return;
     try {
-      const index = mode === "edit" && entry ? entry.index : null;
+      const index = mode === "edit" && editing ? editing.index : null;
       await saveEntry(fs, u, index, e);
       setMode(null);
       setError("");
@@ -286,11 +292,18 @@ function EntryTools({ u, entry, reload, onSaved }: { u: UniverseData; entry: Uni
         </p>
       )}
       {mode ? (
-        <EntryForm u={u} initial={mode === "edit" ? entry : null} onSave={save} onCancel={() => setMode(null)} />
+        <EntryForm key={mode === "edit" && editing ? `edit-${editing.index}` : "add"} u={u} initial={mode === "edit" ? editing : null} onSave={save} onCancel={() => setMode(null)} />
       ) : (
         <div className="edit-actions">
           {entry && (
-            <button type="button" className="btn" onClick={() => setMode("edit")}>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setEditing(entry);
+                setMode("edit");
+              }}
+            >
               Edit entry
             </button>
           )}
@@ -333,7 +346,10 @@ function EntryForm({ u, initial, onSave, onCancel }: { u: UniverseData; initial:
       className="entryform"
       onSubmit={(e) => {
         e.preventDefault();
-        if (title.trim()) void onSave({ title, kind, lore, appears });
+        if (!title.trim()) return;
+        // Carry what the form doesn't show (a kind Skaldleaf doesn't know, hand-written rows).
+        const { index: _index, ...kept } = initial ?? ({} as Partial<UniverseEntry>);
+        void onSave({ ...kept, title, kind, lore, appears });
       }}
     >
       <label className="lbl" htmlFor={`${id}-n`}>

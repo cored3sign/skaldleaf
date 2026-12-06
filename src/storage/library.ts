@@ -70,7 +70,7 @@ export async function readLibrary(fs: VaultFs, layout: Layout): Promise<LibraryI
     const text = await readIf(fs, libraryPath(layout, kind));
     if (text === null) continue;
     parseSections(bodyOf(text)).sections.forEach((s, index) =>
-      out.push({ kind, title: s.title, text: s.text, meta: s.meta, page: s.page, beneath: s.beneath, usedIn: [], index }),
+      out.push({ kind, title: s.title, text: s.rest, meta: s.meta, page: s.page, beneath: s.beneath, usedIn: [], index }),
     );
   }
   return out;

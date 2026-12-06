@@ -15,7 +15,10 @@ export function Overview({ story, project, reload }: { story: Story; project: Pr
 
   const save = (title: "Synopsis" | "Landmarks") => async (text: string) => {
     if (!fs) return;
-    const content = title === "Landmarks" ? text.split(/\r?\n/).map((l) => l.replace(/^\s*[-*]\s*/, "").trim()).filter(Boolean).map((l) => `- ${l}`).join("\n") : text;
+    // Plain lines become a list; text that already has list items is kept as written, lead sentence and markers included.
+    const lines = text.split(/\r?\n/);
+    const listed = lines.some((l) => /^\s*(?:[-*+]|\d+[.)])\s+/.test(l));
+    const content = title === "Landmarks" && !listed ? lines.map((l) => l.trim()).filter(Boolean).map((l) => `- ${l}`).join("\n") : text.trim();
     await saveOverviewSection(fs, story, title, content);
     await reload();
     setEditing(null);
@@ -52,7 +55,7 @@ export function Overview({ story, project, reload }: { story: Story; project: Pr
         )}
       </div>
       {editing === "landmarks" ? (
-        <EditBlock label="Landmarks" initial={project.landmarks.join("\n")} rows={6} onSave={save("Landmarks")} onCancel={() => setEditing(null)} hint="The set pieces people will remember. One per line." />
+        <EditBlock label="Landmarks" initial={project.landmarksText} rows={6} onSave={save("Landmarks")} onCancel={() => setEditing(null)} hint="The set pieces people will remember. One per line." />
       ) : project.landmarks.length ? (
         <ul className="landmarks">
           {project.landmarks.map((l, i) => (

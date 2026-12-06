@@ -3,7 +3,7 @@
 import type { VaultFs } from "./fs";
 import { parseNote, stringifyNote, updateFrontmatter } from "./frontmatter";
 import { resolvePath, type Layout } from "./layout";
-import { appendSection, parseSections, renderSection, replaceSection } from "./sections";
+import { appendSection, parseSections, renderSection, replaceSection, type Row } from "./sections";
 
 export const ENTRY_KINDS = ["character", "place", "event", "lore"] as const;
 export type EntryKind = (typeof ENTRY_KINDS)[number];
@@ -15,6 +15,11 @@ export interface UniverseEntry {
   lore: string;
   /** Story title → how the entry appears there. */
   appears: Record<string, string>;
+  /** The kind as written, kept when it isn't one Skaldleaf knows (shown as lore). */
+  rawKind?: string;
+  /** Rows a writer added by hand, kept on save. */
+  page?: Row[];
+  beneath?: Row[];
   index: number;
 }
 export interface Universe {
@@ -44,7 +49,7 @@ function parseUniverse(path: string, text: string): Universe | null {
       const kind = (s.meta.kind ?? "").trim().toLowerCase();
       const appears: Record<string, string> = {};
       for (const [k, v] of Object.entries(s.meta)) if (/^in\s/i.test(k)) appears[k.slice(3).trim()] = (v ?? "").trim();
-      return { title: s.title, kind: isKind(kind) ? kind : "lore", lore: s.text, appears, index };
+      return { title: s.title, kind: isKind(kind) ? kind : "lore", rawKind: s.meta.kind?.trim() || undefined, lore: s.rest, appears, page: s.page, beneath: s.beneath, index };
     }),
   };
 }
@@ -63,9 +68,11 @@ export async function loadUniverses(fs: VaultFs, layout: Layout): Promise<Univer
 }
 
 export function renderEntry(e: Omit<UniverseEntry, "index">): string {
-  const meta: Record<string, string> = { kind: e.kind };
+  const raw = e.rawKind?.trim();
+  const keep = raw && (isKind(raw.toLowerCase()) ? raw.toLowerCase() : "lore") === e.kind;
+  const meta: Record<string, string> = { kind: keep ? raw : e.kind };
   for (const [story, how] of Object.entries(e.appears)) meta[`in ${oneLine(story).replace(/:/g, " ")}`] = oneLine(how) || "Linked";
-  return renderSection({ title: oneLine(e.title) || "Untitled", meta, text: e.lore });
+  return renderSection({ title: oneLine(e.title) || "Untitled", meta, text: e.lore, page: e.page, beneath: e.beneath });
 }
 
 /** Writes an entry; `index` null adds it at the end. */

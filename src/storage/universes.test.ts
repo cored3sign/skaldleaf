@@ -39,7 +39,7 @@ describe("universes", () => {
     const [u, ...rest] = await loadUniverses(setup(), L);
     expect(rest).toEqual([]);
     expect(u).toMatchObject({ title: "The Lamplit Coast", path: "Universes/The Lamplit Coast.md", stories: ["Saltglass", "Lanternfall"], about: "A coast where every harbor keeps its own light." });
-    expect(u.entries).toEqual([
+    expect(u.entries).toMatchObject([
       { title: "The Lamplighter", kind: "character", lore: "Walks the coast relighting lamps; nobody remembers hiring her.", appears: { Saltglass: "Linked · cameo", Lanternfall: "Linked · lead" }, index: 0 },
       { title: "The Long Dark", kind: "event", lore: "The night every lamp went out.", appears: { Lanternfall: "Inciting incident" }, index: 1 },
       { title: "Odd one", kind: "lore", lore: "Something else.", appears: {}, index: 2 },

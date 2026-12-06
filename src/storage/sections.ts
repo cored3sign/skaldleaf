@@ -21,6 +21,8 @@ export interface Section {
   text: string;
   /** Top-level `- ` items that aren't meta. */
   list: string[];
+  /** Everything but meta, layer headings and rows, in order: free text and list items together, so a save loses nothing. */
+  rest: string;
 }
 
 export interface SectionInput {
@@ -33,8 +35,11 @@ export interface SectionInput {
 }
 
 const HEADING = /^## (?!#)(.*?)\s*$/;
-const META = /^- ([a-z][^:*\n]*?):(?:\s(.*))?$/;
-const ROW = /^- \*\*(.+?):\*\*\s?(.*)$/;
+/** Only the keys Skaldleaf writes are meta; any other `- key: value` line is the writer's own list item. */
+const META = /^- (role|instance_of|overrides|detached|detach_note|slug|act|kind|in [^:*\n]+?):(?:\s(.*))?$/;
+const LOOKS_META = /^- [a-z][^:*\n]*?:(?:\s.*)?$/;
+/** `- **Field:** value`, or the common `- **Field**: value`. */
+const ROW = /^- \*\*(.+?)(?::\*\*|\*\*:)\s?(.*)$/;
 const LAYER = /^### (On the page|Beneath(?: the surface)?)\s*$/i;
 
 interface Line {
@@ -87,6 +92,7 @@ function parseContent(content: string[]): Omit<Section, "title" | "start" | "end
   const beneath: Row[] = [];
   const list: string[] = [];
   const text: string[] = [];
+  const rest: string[] = [];
   let inMeta = true;
   let layer: Row[] | null = null;
   let fence = false;
@@ -97,10 +103,12 @@ function parseContent(content: string[]): Omit<Section, "title" | "start" | "end
       inMeta = false;
       lastList = false;
       text.push(line);
+      rest.push(line);
       continue;
     }
     if (!line.trim()) {
       if (!inMeta || text.length) text.push(line);
+      if (!inMeta || rest.length) rest.push(line);
       continue;
     }
     const metaMatch = inMeta && !layer ? line.match(META) : null;
@@ -108,7 +116,8 @@ function parseContent(content: string[]): Omit<Section, "title" | "start" | "end
       meta[metaMatch[1].trim()] = (metaMatch[2] ?? "").trim();
       continue;
     }
-    inMeta = false;
+    // An unknown `- key: value` line at the top is the writer's own; meta may still follow it.
+    if (!(inMeta && !layer && LOOKS_META.test(line))) inMeta = false;
     const layerMatch = line.match(LAYER);
     if (layerMatch) {
       layer = layerMatch[1].toLowerCase().startsWith("on") ? page : beneath;
@@ -121,6 +130,7 @@ function parseContent(content: string[]): Omit<Section, "title" | "start" | "end
       layer.push({ field: row[1].trim(), value: row[2].trim() });
       continue;
     }
+    rest.push(line);
     if (!layer && /^- /.test(line)) {
       list.push(line.slice(2).trim());
       lastList = true;
@@ -133,7 +143,8 @@ function parseContent(content: string[]): Omit<Section, "title" | "start" | "end
     lastList = false;
     text.push(line);
   }
-  return { meta, page, beneath, list, text: text.join("\n").replace(/^\n+|\s+$/g, "") };
+  const tidy = (ls: string[]) => ls.join("\n").replace(/^\n+|\s+$/g, "");
+  return { meta, page, beneath, list, text: tidy(text), rest: tidy(rest) };
 }
 
 const rowsText = (rows: Row[], eol: string) => rows.map((r) => `- **${r.field}:**${r.value ? ` ${r.value}` : ""}`).join(eol);
