@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { VaultProvider } from "../state/VaultContext";
 import { MemoryFs } from "../storage/fs";
 import { sampleConfig, sampleFiles } from "../test/sampleVault";
 import { storeData } from "../test/tauri";
 import { ProjectShell } from "./ProjectShell";
+import { ToastProvider } from "./Toast";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
@@ -20,9 +21,11 @@ function renderShell(storyKey = "Saltglass", files = sampleFiles()) {
   const fs = new MemoryFs(files);
   const onBack = vi.fn();
   render(
-    <VaultProvider initialFs={fs} initialConfig={sampleConfig()}>
-      <ProjectShell storyKey={storyKey} onBack={onBack} />
-    </VaultProvider>,
+    <ToastProvider>
+      <VaultProvider initialFs={fs} initialConfig={sampleConfig()}>
+        <ProjectShell storyKey={storyKey} onBack={onBack} />
+      </VaultProvider>
+    </ToastProvider>,
   );
   return { fs, onBack, user: userEvent.setup() };
 }
@@ -35,21 +38,22 @@ describe("project shell", () => {
     expect(screen.getByText("Stage 3 of 8: Structure & treatment")).toBeInTheDocument();
   });
 
-  it("completes a stage", async () => {
+  it("surveying advances the stage and announces it", async () => {
     const { fs, user } = renderShell();
-    await user.click(await screen.findByRole("button", { name: "Complete stage 3" }));
-    expect(await screen.findByRole("button", { name: "Complete stage 4" })).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Mark stage 3 surveyed" }));
+    expect(await screen.findByRole("button", { name: "Mark stage 4 surveyed" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Stage surveyed: Structure & treatment. Next: First draft.");
     expect(screen.getByText("Stage 4 of 8: First draft")).toBeInTheDocument();
     expect(fs.files[SALTGLASS]).toContain("\nstage: 4\n");
     expect(fs.writes).toEqual([SALTGLASS]);
   });
 
-  it("hides the complete button at stage 8", async () => {
+  it("hides the survey button at stage 8", async () => {
     const files = sampleFiles();
     files[SALTGLASS] = files[SALTGLASS].replace("stage: 3", "stage: 8");
     renderShell("Saltglass", files);
     expect(await screen.findByText("Stage 8 of 8: Send it out")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Complete stage/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /surveyed/ })).not.toBeInTheDocument();
   });
 
   it("edits the logline", async () => {
@@ -74,10 +78,9 @@ describe("project shell", () => {
     const { fs, user } = renderShell();
     await screen.findByRole("heading", { level: 1, name: "Saltglass" });
     for (const name of SECTIONS) {
-      const item = screen.getByRole("button", { name });
+      const item = screen.getByRole("button", { name: new RegExp(`^${name}( \\d+)?$`) });
       await user.click(item);
       expect(item).toHaveAttribute("aria-current", "true");
-      if (name !== "Overview") expect(screen.getByText(`${name} arrives in a later phase.`)).toBeInTheDocument();
     }
     expect(fs.writes).toEqual([]);
   });
@@ -98,11 +101,11 @@ describe("project shell", () => {
 
   it("a stage that can't be saved says so", async () => {
     const { fs, user } = renderShell();
-    const button = await screen.findByRole("button", { name: "Complete stage 3" });
+    const button = await screen.findByRole("button", { name: "Mark stage 3 surveyed" });
     delete fs.files[SALTGLASS];
     await user.click(button);
     expect(await screen.findByRole("alert")).toHaveTextContent("Skaldleaf couldn't save the stage.");
-    expect(screen.getByRole("button", { name: "Complete stage 3" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Mark stage 3 surveyed" })).toBeEnabled();
   });
 
   it("a logline that can't be saved says so and keeps the text", async () => {
@@ -114,5 +117,27 @@ describe("project shell", () => {
     await user.tab();
     expect(await screen.findByRole("alert")).toHaveTextContent("Skaldleaf couldn't save the logline.");
     expect(logline).toHaveValue("Unsaved words");
+  });
+
+  it("sub-nav shows item counts", async () => {
+    const files = sampleFiles();
+    files["Stories/Saltglass/Characters.md"] = "---\nskaldleaf: characters\nstory: Saltglass\n---\n## Ada\n- role: Lead\n\nA glassblower.\n\n## Bram\n\nHer rival.\n";
+    files["Stories/Saltglass/Notes.md"] = "---\nskaldleaf: notes\nstory: Saltglass\n---\n## Project notes\n\n- **Scenes** (2026-12-01): Tighten the furnace scene.\n";
+    renderShell("Saltglass", files);
+    expect(await screen.findByRole("button", { name: "Characters 2" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Project notes 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Scenes 0" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Plotlines 0" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Versions 0" })).toBeInTheDocument();
+  });
+
+  it("notes rail adds a note to the notes file", async () => {
+    const { fs, user } = renderShell();
+    const rail = await screen.findByRole("complementary", { name: "Project notes" });
+    await user.type(within(rail).getByLabelText("New note"), "Winter needs a deadline.");
+    await user.click(within(rail).getByRole("button", { name: "Add" }));
+    expect(await within(rail).findByText("Winter needs a deadline.")).toBeInTheDocument();
+    expect(fs.files["Stories/Saltglass/Notes.md"]).toMatch(/- \*\*Whole project\*\* \(\d{4}-\d\d-\d\d\): Winter needs a deadline\./);
+    expect(within(rail).getByLabelText("New note")).toHaveValue("");
   });
 });
