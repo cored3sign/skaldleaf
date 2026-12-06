@@ -1,8 +1,95 @@
+mod vault;
+
+use serde::Serialize;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use tauri::State;
+
+/// The open vault's canonical root. Every file command resolves against it.
+#[derive(Default)]
+struct VaultState(Mutex<Option<PathBuf>>);
+
+#[derive(Serialize)]
+struct VaultInfo {
+  path: String,
+  name: String,
+}
+
+#[derive(Serialize)]
+struct ImportFile {
+  name: String,
+  contents: String,
+}
+
+fn info(root: &Path) -> VaultInfo {
+  VaultInfo {
+    path: root.to_string_lossy().into_owned(),
+    name: root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+  }
+}
+
+fn root(state: &State<VaultState>) -> Result<PathBuf, String> {
+  state.0.lock().unwrap().clone().ok_or_else(|| "NoVault: no vault is open".to_string())
+}
+
+#[tauri::command]
+fn vault_create(dir: String, state: State<VaultState>) -> Result<VaultInfo, String> {
+  let root = vault::create_vault(Path::new(&dir)).map_err(|e| e.to_string())?;
+  *state.0.lock().unwrap() = Some(root.clone());
+  Ok(info(&root))
+}
+
+#[tauri::command]
+fn vault_open(dir: String, state: State<VaultState>) -> Result<VaultInfo, String> {
+  let root = vault::open_vault(Path::new(&dir)).map_err(|e| e.to_string())?;
+  *state.0.lock().unwrap() = Some(root.clone());
+  Ok(info(&root))
+}
+
+#[tauri::command]
+fn vault_close(state: State<VaultState>) {
+  *state.0.lock().unwrap() = None;
+}
+
+#[tauri::command]
+fn vault_list(dir: String, exts: Vec<String>, state: State<VaultState>) -> Result<Vec<String>, String> {
+  let exts: Vec<&str> = exts.iter().map(String::as_str).collect();
+  vault::list_files(&root(&state)?, &dir, &exts).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn vault_read(rel: String, state: State<VaultState>) -> Result<String, String> {
+  let path = vault::resolve(&root(&state)?, &rel).map_err(|e| e.to_string())?;
+  std::fs::read_to_string(path).map_err(|e| vault::VaultError::from(e).to_string())
+}
+
+#[tauri::command]
+fn vault_write(rel: String, contents: String, create_new: bool, state: State<VaultState>) -> Result<(), String> {
+  let path = vault::resolve(&root(&state)?, &rel).map_err(|e| e.to_string())?;
+  vault::atomic_write(&path, &contents, create_new).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn vault_exists(rel: String, state: State<VaultState>) -> Result<bool, String> {
+  let path = vault::resolve(&root(&state)?, &rel).map_err(|e| e.to_string())?;
+  Ok(path.exists())
+}
+
+#[tauri::command]
+fn import_read(path: String) -> Result<ImportFile, String> {
+  let (name, contents) = vault::read_import(Path::new(&path)).map_err(|e| e.to_string())?;
+  Ok(ImportFile { name, contents })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
+    .manage(VaultState::default())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_store::Builder::default().build())
+    .invoke_handler(tauri::generate_handler![
+      vault_create, vault_open, vault_close, vault_list, vault_read, vault_write, vault_exists, import_read
+    ])
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(
