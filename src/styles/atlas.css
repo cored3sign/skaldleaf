@@ -188,6 +188,17 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 .vlist { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .vlist li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 7px; }
 .vlist .note-text { flex: 1; min-width: 200px; font-family: var(--story); }
+.vlist .vdate { font-size: 14px; color: var(--ink3); }
+.vconfirm { flex-basis: 100%; padding: 10px 12px; border: 1px solid var(--route); border-radius: 6px; background: var(--route-soft); }
+.vconfirm p { margin: 0; }
+.vview { margin-top: 20px; }
+.vask { padding: 10px 12px; border: 1px solid var(--rule); border-radius: 7px; background: var(--card); }
+.vask .field { width: 100%; }
+.dnote { margin: 0; font-size: 13.5px; color: var(--ink3); }
+.empty-page { font-style: italic; color: #666; }
+.dguide .dtask { margin-top: 18px; }
+.dguide .dtask h3 { margin: 0 0 4px; font: 600 19px var(--story); }
+.dguide .dtask p { margin: 0 0 6px; max-width: 70ch; color: var(--ink2); }
 .vview { margin-top: 16px; }
 .vview pre { max-height: 420px; overflow: auto; margin: 8px 0 0; padding: 14px 16px; border-radius: 7px; background: var(--paper); font: 400 13.5px/1.5 var(--page); white-space: pre-wrap; }
 

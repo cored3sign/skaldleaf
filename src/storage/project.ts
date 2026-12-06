@@ -309,6 +309,11 @@ export async function saveSubmissions(fs: VaultFs, layout: Layout, story: Story,
   await editSide(fs, layout, story, "notes", (body) => setNamed(body, "Submissions", table, "Project notes"));
 }
 
+/** The draft as it is on disk now; null when there isn't one yet. */
+export async function readDraft(fs: VaultFs, layout: Layout, story: Story): Promise<string | null> {
+  return readIf(fs, resolvePath(layout, "draft", { story: story.key }));
+}
+
 export async function saveDraft(fs: VaultFs, layout: Layout, story: Story, text: string): Promise<void> {
   await fs.write(resolvePath(layout, "draft", { story: story.key }), text);
 }

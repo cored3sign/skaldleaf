@@ -9,9 +9,11 @@ import { NotesRail } from "./NotesRail";
 import { RouteLine } from "./RouteLine";
 import { Bible } from "./sections/Bible";
 import { Characters } from "./sections/Characters";
+import { Draft } from "./sections/Draft";
 import { Overview } from "./sections/Overview";
 import { Plotlines } from "./sections/Plotlines";
 import { Scenes } from "./sections/Scenes";
+import { Versions } from "./sections/Versions";
 import { useToast } from "./Toast";
 import { useProject } from "./useProject";
 
@@ -191,6 +193,10 @@ export function ProjectShell({ storyKey, onBack }: { storyKey: string; onBack: (
             <Scenes project={project} reload={reload} />
           ) : section === "Plotlines" ? (
             <Plotlines project={project} reload={reload} />
+          ) : section === "Draft" ? (
+            <Draft project={project} reload={reload} />
+          ) : section === "Versions" ? (
+            <Versions project={project} reload={reload} />
           ) : (
             <Later name={section} />
           )}
