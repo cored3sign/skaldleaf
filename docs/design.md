@@ -177,7 +177,7 @@ The prototype demonstrates all of this with invented sample stories.
 
 ## 9. Roadmap
 
-1. **Foundation.**
+1. **Foundation.** Done in v0.1.0.
    - Tauri scaffold.
    - Vault setup: layout template, path patterns, live preview, Obsidian option.
    - Open, recent, and relink for existing Skaldleaf vaults.

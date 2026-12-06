@@ -9,7 +9,7 @@ Skaldleaf walks each story idea through its format's real industry process, and 
 
 The name joins *skald*, the Norse court poet who carried a people's stories, with *leaf*, the page they end up on.
 
-> **Status: early design.** The interactive prototype runs today with invented sample stories. The macOS app is being built in the open; see [docs/design.md](docs/design.md).
+> **Status: early preview.** Version 0.1 of the macOS app creates a vault with your chosen layout, shows the story gallery and each story's route, and imports existing files. The screenplay tools come next; see the [roadmap](docs/design.md#9-roadmap).
 
 <table>
 <tr>
@@ -22,7 +22,7 @@ The name joins *skald*, the Norse court poet who carried a people's stories, wit
 </tr>
 </table>
 
-<sub>All stories shown are invented sample data.</sub>
+<sub>All stories shown are invented sample data. Some screens show the design prototype for features still to come.</sub>
 
 ## What it does
 
@@ -34,6 +34,14 @@ The name joins *skald*, the Norse court poet who carried a people's stories, wit
 - **The world beneath.** Every character and scene has two layers: what's on the page, and what lies beneath it, such as motive, backstory, and why the scene matters.
 - **Its own vault, laid out your way.** Skaldleaf creates a self-contained vault of Markdown and Fountain files. Before any file is written, you choose its folder layout and where drafts, assets, and exports go. Each story stays compact (a handful of notes, created only when you use them), and the vault opens as-is in [Obsidian](https://obsidian.md). There's no account and no cloud, and you keep every file.
 - **Import what you already have.** Bring in Markdown, Fountain, or text files from anywhere. The originals are never moved or changed.
+
+## Install
+
+Download the `.dmg` from [Releases](https://github.com/cored3sign/skaldleaf/releases) and drag Skaldleaf to Applications.
+
+Preview builds are not yet signed by Apple, so macOS blocks the first launch. Try once, then go to System Settings → Privacy & Security and click Open Anyway. (On macOS 14 and earlier you can instead right-click the app and choose Open.)
+
+Skaldleaf needs macOS 11 or later and runs on Apple silicon and Intel Macs.
 
 ## Try the prototype
 
@@ -49,9 +57,21 @@ All of its stories, characters, and dialogue are invented sample data. Any view 
 
 Logos, the app icon, and the banner are in [assets/brand/](assets/brand/). The lockup, mark, and stacked logo each come in ink and light versions (`-light`, for dark backgrounds).
 
-## Planned stack
+## Stack
 
-Skaldleaf will ship as a downloadable macOS app (`.dmg` on [GitHub Releases](https://github.com/cored3sign/skaldleaf/releases)) that runs offline, with no browser, server, or account. It's built with [Tauri 2](https://tauri.app): a native Mac shell with Rust handling file access scoped to your vault, and an interface written in React and TypeScript, rendered by macOS's built-in WebKit. See [docs/design.md](docs/design.md).
+Skaldleaf is a downloadable macOS app that runs offline, with no browser, server, or account. It's built with [Tauri 2](https://tauri.app): a native Mac shell with Rust handling file access scoped to your vault, and an interface written in React and TypeScript, rendered by macOS's built-in WebKit. See [docs/design.md](docs/design.md).
+
+## Build from source
+
+You need [Node.js](https://nodejs.org) 22 or later and [Rust](https://rustup.rs).
+
+```sh
+npm install
+npm run tauri dev      # run the app with live reload
+npm test               # interface tests
+cargo test --manifest-path src-tauri/Cargo.toml   # file access tests
+npm run tauri build    # build the app and a .dmg
+```
 
 ## Contributing
 

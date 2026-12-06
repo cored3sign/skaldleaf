@@ -1,0 +1,56 @@
+name: release
+
+# Tag a version (git tag v0.1.0 && git push origin v0.1.0) to build an unsigned
+# universal macOS app. The release is created as a draft; review it before publishing.
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Scan full history
+        env:
+          SKALDLEAF_SCAN_KEY: ${{ secrets.SKALDLEAF_SCAN_KEY }}
+          SKALDLEAF_REQUIRE_TERMS: "1"
+        run: node scripts/privacy-scan.mjs --history --ci
+
+  build:
+    needs: scan
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      # No Apple signing secrets are set, so the app is built unsigned.
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Skaldleaf v__VERSION__ (unsigned preview)
+          releaseBody: Unsigned preview build for macOS 11 or later (Apple silicon and Intel). See the Install section of the README to open it the first time.
+          releaseDraft: true
+          prerelease: true
+          args: --target universal-apple-darwin
