@@ -42,7 +42,8 @@
     "shortDescription": "A local story studio for screenplays, books, and game worlds.",
     "copyright": "Copyright (c) 2026 cored3sign. MIT License.",
     "macOS": {
-      "minimumSystemVersion": "11.0"
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-"
     }
   }
 }
