@@ -8,6 +8,7 @@ import { saveOverviewSection, type Project } from "../../storage/project";
 import { setLogline, setPromise } from "../../storage/stories";
 import { FlagIcon } from "../Icons";
 import { Markdown } from "../Markdown";
+import { SecondOpinion } from "../SecondOpinion";
 import { detail, EditBlock } from "./EditBlock";
 
 export function Overview({ story, project, reload }: { story: Story; project: Project; reload: () => Promise<void> }) {
@@ -73,6 +74,7 @@ export function Overview({ story, project, reload }: { story: Story; project: Pr
 
       <Readiness story={story} project={project} />
       <PromiseControl story={story} />
+      <SecondOpinion story={story} synopsis={project.synopsis} reload={reload} />
 
       {story.importedFrom && <p className="sub imported-from">{`Imported from ${story.importedFrom}`}</p>}
       {project.imported.trim() && (

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { VaultProvider } from "../../state/VaultContext";
 import { MemoryFs } from "../../storage/fs";
 import { sampleConfig, sampleFiles } from "../../test/sampleVault";
-import { storeData } from "../../test/tauri";
+import { callsTo, mockCommands, storeData } from "../../test/tauri";
 import { ProjectShell } from "../ProjectShell";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
@@ -97,6 +97,51 @@ describe("overview and bible", () => {
       expect(await screen.findByText("Your rating.")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Clear rating" }));
       await vi.waitFor(() => expect(fs.files[SALTGLASS]).not.toContain("promise"));
+    });
+  });
+
+  describe("second opinion", () => {
+    const GOOD = { promise: "push", strengths: ["A clear rivalry"], risks: ["Familiar setup"], backers: ["Regional film funds"], next_step: "Sharpen the hook." };
+
+    it("isn't offered until it's turned on in Tweaks", async () => {
+      mockCommands({ opinion_key_present: () => true });
+      renderShell();
+      await screen.findByRole("region", { name: "Promise" });
+      expect(screen.queryByRole("button", { name: "Ask for a second opinion" })).not.toBeInTheDocument();
+    });
+
+    it("shows what will be sent, sends only on confirm, and writes the assessment", async () => {
+      storeData.set("opinion", true);
+      mockCommands({ opinion_key_present: () => true, opinion_ask: () => GOOD });
+      const { fs, user } = renderShell();
+      await user.click(await screen.findByRole("button", { name: "Ask for a second opinion" }));
+      const preview = screen.getByRole("region", { name: "What will be sent to Claude" });
+      expect(preview).toHaveTextContent("Saltglass");
+      expect(preview).toHaveTextContent("Two rival glassblowers in a fading harbor town are forced to share a single furnace for one long winter.");
+      expect(callsTo("opinion_ask")).toEqual([]);
+      await user.click(within(preview).getByRole("button", { name: "Send to Claude" }));
+      expect(callsTo("opinion_ask")).toHaveLength(1);
+      expect(callsTo("opinion_ask")[0].pitch).toMatchObject({ title: "Saltglass", form: "TV pilot" });
+      await vi.waitFor(() => expect(fs.files[SALTGLASS]).toMatch(/## Notes\n\n\*AI-suggested:\* \*\*Second opinion \(\d{4}-\d\d-\d\d\):\*\* Push\./));
+      expect(fs.files[SALTGLASS]).not.toContain("promise:");
+      await user.click(await screen.findByRole("button", { name: "Use this rating" }));
+      await vi.waitFor(() => expect(fs.files[SALTGLASS]).toContain("promise: push\npromise_by: Claude\n"));
+    });
+
+    it("says what went wrong and writes nothing", async () => {
+      storeData.set("opinion", true);
+      mockCommands({
+        opinion_key_present: () => true,
+        opinion_ask: () => {
+          throw "BadKey: Claude didn't accept that API key";
+        },
+      });
+      const { fs, user } = renderShell();
+      const before = fs.files[SALTGLASS];
+      await user.click(await screen.findByRole("button", { name: "Ask for a second opinion" }));
+      await user.click(screen.getByRole("button", { name: "Send to Claude" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Claude didn't accept that API key.");
+      expect(fs.files[SALTGLASS]).toBe(before);
     });
   });
 });

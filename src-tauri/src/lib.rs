@@ -1,3 +1,4 @@
+mod opinion;
 mod quit;
 mod vault;
 
@@ -109,6 +110,32 @@ fn ask_page_to_save(app: &AppHandle) {
   });
 }
 
+// The second opinion (src/opinion.rs). The key goes straight to the Keychain and is never returned to the page.
+#[tauri::command]
+fn opinion_key_save(key: String) -> Result<(), String> {
+  opinion::save_key(&key)
+}
+
+#[tauri::command]
+fn opinion_key_present() -> bool {
+  opinion::key_present()
+}
+
+#[tauri::command]
+fn opinion_key_forget() -> Result<(), String> {
+  opinion::forget_key()
+}
+
+#[tauri::command]
+async fn opinion_ask(pitch: opinion::Pitch) -> Result<opinion::Opinion, String> {
+  tauri::async_runtime::spawn_blocking(move || {
+    let key = opinion::load_key()?;
+    opinion::ask(&key, &pitch)
+  })
+  .await
+  .map_err(|_| "Offline: Skaldleaf couldn't reach Claude. Check your connection".to_string())?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
@@ -117,7 +144,8 @@ pub fn run() {
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_store::Builder::default().build())
     .invoke_handler(tauri::generate_handler![
-      vault_create, vault_open, vault_close, vault_list, vault_read, vault_write, vault_exists, import_read, app_quit
+      vault_create, vault_open, vault_close, vault_list, vault_read, vault_write, vault_exists, import_read, app_quit,
+      opinion_key_save, opinion_key_present, opinion_key_forget, opinion_ask
     ])
     .setup(|app| {
       if cfg!(debug_assertions) {

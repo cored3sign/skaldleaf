@@ -318,6 +318,18 @@ export async function saveOverviewSection(fs: VaultFs, story: Story, title: "Syn
   await fs.write(story.path, head + setNamed(body, title, content, title === "Landmarks" ? "Synopsis" : undefined));
 }
 
+/** Puts a paragraph first under the overview's "## Notes" heading, adding the section when it's missing. */
+export async function addOverviewNote(fs: VaultFs, story: Story, paragraph: string): Promise<void> {
+  const text = await fs.read(story.path);
+  const { head, body } = splitNote(text);
+  const sections = parseSections(body).sections;
+  const i = find(sections, "Notes");
+  const existing = i >= 0 ? raw(body, sections[i]) : "";
+  const content = existing ? `${paragraph.trim()}\n\n${existing}` : paragraph.trim();
+  const after = sections.length ? sections[sections.length - 1].title : undefined;
+  await fs.write(story.path, head + setNamed(body, "Notes", content, i >= 0 ? undefined : after));
+}
+
 export async function addNote(fs: VaultFs, layout: Layout, story: Story, note: Omit<ProjectNote, "date">): Promise<void> {
   const where = note.where.replace(/\*\*/g, "").trim() || "Whole project";
   const line = `- **${where}** (${today()}): ${note.text.trim().replace(/\r?\n/g, " ")}`;
