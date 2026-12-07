@@ -60,7 +60,7 @@ describe("layout templates", () => {
 
   it("previewTree lists per-story files and shared folders", () => {
     const tree = previewTree(PRESETS.byStory, ["The Lighthouse Ledger", "Saltglass"]).split("\n");
-    for (const line of ["Stories/", "  Saltglass/", "    Saltglass.md", "    Saltglass.fountain", "    Assets/", "  The Lighthouse Ledger/", "Library/", "Universes/"]) {
+    for (const line of ["Stories/", "  Saltglass/", "    Saltglass.md", "    Saltglass.fountain", "    Assets/", "  The Lighthouse Ledger/", "Library/", "Universes/", "Logbook.md"]) {
       expect(tree).toContain(line);
     }
     const byType = previewTree(PRESETS.byType, ["Saltglass"]).split("\n");
@@ -95,5 +95,31 @@ describe("phase 1 vault configs", () => {
     expect(FILE_KINDS).toContain("plotlines");
     expect(PER_STORY_KINDS).toContain("plotlines");
     expect(resolvePath(PRESETS.byType, "plotlines", { story: "Saltglass" })).toBe("Plotlines/Saltglass Plotlines.md");
+  });
+});
+
+describe("the logbook", () => {
+  const without = (l: Layout, extra: Partial<Layout> = {}) => {
+    const layout: Partial<Layout> = { ...l, ...extra };
+    delete layout.logbook;
+    return JSON.stringify({ skaldleaf: 1, name: "Harbor Stories", layout, createdWith: "0.2.0" });
+  };
+
+  it("has a logbook at the vault root in both presets", () => {
+    expect(PRESETS.byStory.logbook).toBe("Logbook.md");
+    expect(PRESETS.byType.logbook).toBe("Logbook.md");
+    expect(validateLayout(PRESETS.byStory)).toEqual([]);
+    expect(validateLayout(PRESETS.byType)).toEqual([]);
+  });
+
+  it("rejects a logbook pattern with {story}", () => {
+    expect(validateLayout({ ...PRESETS.byStory, logbook: "{story}/Log.md" })).toContainEqual({ kind: "logbook", message: "can't use {story}" });
+  });
+
+  it("opens a config written before the logbook existed", () => {
+    expect(parseConfig(without(PRESETS.byStory)).layout.logbook).toBe("Logbook.md");
+    const flat = parseConfig(without(PRESETS.byStory, { overview: "{story}.md" })).layout;
+    expect(flat.logbook).toBe("Logbook/Logbook.md");
+    expect(validateLayout(flat).filter((i) => i.kind === "logbook")).toEqual([]);
   });
 });

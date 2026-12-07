@@ -1,7 +1,7 @@
 import { safeName } from "./names";
 
 /** Every kind of file a Skaldleaf vault holds. Order is the order shown in setup. */
-export const FILE_KINDS = ["overview", "bible", "characters", "scenes", "plotlines", "notes", "draft", "assets", "exports", "library", "universe"] as const;
+export const FILE_KINDS = ["overview", "bible", "characters", "scenes", "plotlines", "notes", "draft", "assets", "exports", "library", "universe", "logbook"] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
 export type Layout = Record<FileKind, string>;
 
@@ -17,6 +17,7 @@ export const KIND_LABELS: Record<FileKind, string> = {
   exports: "Exports",
   library: "Library",
   universe: "Universes",
+  logbook: "Logbook",
 };
 
 /** Presets from docs/design.md §6.2. */
@@ -33,6 +34,7 @@ export const PRESETS: { byStory: Layout; byType: Layout } = {
     exports: "Stories/{story}/Exports/",
     library: "Library/",
     universe: "Universes/{universe}.md",
+    logbook: "Logbook.md",
   },
   byType: {
     overview: "Stories/{story}.md",
@@ -46,6 +48,7 @@ export const PRESETS: { byStory: Layout; byType: Layout } = {
     exports: "Exports/{story}/",
     library: "Library/",
     universe: "Universes/{universe}.md",
+    logbook: "Logbook.md",
   },
 };
 
@@ -170,6 +173,7 @@ export function previewTree(l: Layout, stories: string[]): string {
   };
   for (const story of stories) for (const kind of PER_STORY) add(resolvePath(l, kind, { story }));
   add(l.library);
+  add(l.logbook);
   const universeDir = l.universe.slice(0, l.universe.lastIndexOf("/") + 1);
   if (universeDir) add(universeDir);
 
@@ -195,6 +199,7 @@ export function isLayout(v: unknown): v is Layout {
 export function parseConfig(text: string): VaultConfig {
   const v = JSON.parse(text) as Partial<VaultConfig>;
   if (v?.layout && typeof v.layout === "object" && typeof (v.layout as Partial<Layout>).plotlines !== "string") v.layout = upgradeLayout(v.layout);
+  if (v?.layout && typeof v.layout === "object" && typeof (v.layout as Partial<Layout>).logbook !== "string") v.layout = addLogbook(v.layout as Omit<Layout, "logbook">);
   if (v?.skaldleaf !== 1 || typeof v.name !== "string" || !isLayout(v.layout)) throw new Error("BadConfig: the vault settings file can't be read");
   return { skaldleaf: 1, name: v.name, layout: v.layout, createdWith: typeof v.createdWith === "string" ? v.createdWith : "" };
 }
@@ -210,4 +215,11 @@ function upgradeLayout(layout: Omit<Layout, "plotlines">): Layout {
   const candidates = [derived, PRESETS.byStory.plotlines, PRESETS.byType.plotlines];
   const fits = (p: string) => !validateLayout({ ...layout, plotlines: p } as Layout).some((i) => i.kind === "plotlines");
   return { ...layout, plotlines: candidates.find(fits) ?? derived } as Layout;
+}
+
+/** Vaults made before the logbook existed: put it at the root, or in its own folder when a root file would read as a story. */
+function addLogbook(layout: Omit<Layout, "logbook">): Layout {
+  const candidates = ["Logbook.md", "Logbook/Logbook.md"];
+  const fits = (p: string) => !validateLayout({ ...layout, logbook: p } as Layout).some((i) => i.kind === "logbook");
+  return { ...layout, logbook: candidates.find(fits) ?? candidates[1] } as Layout;
 }
