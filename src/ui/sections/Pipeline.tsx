@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { GUIDES, nextTask } from "../../domain/guides";
+import { taskWins } from "../../domain/wins";
+import { useMomentum } from "../../state/MomentumContext";
 import type { Story, TaskState } from "../../domain/types";
 import { useVault } from "../../state/VaultContext";
 import { setTask } from "../../storage/project";
@@ -14,6 +16,7 @@ const LABELS: [Status, string][] = [
 
 export function Pipeline({ story, onSurvey, busy }: { story: Story; onSurvey: () => Promise<void>; busy: boolean }) {
   const { fs, refresh } = useVault();
+  const { record } = useMomentum();
   const stages = GUIDES[story.format].stages;
   const [open, setOpen] = useState<number>(Math.min(story.stage, 8) - 1);
   const [error, setError] = useState("");
@@ -22,9 +25,10 @@ export function Pipeline({ story, onSurvey, busy }: { story: Story; onSurvey: ()
   const set = async (id: string, status: Status) => {
     if (!fs) return;
     try {
-      await setTask(fs, story, id, status);
+      const next = await setTask(fs, story, id, status);
       setError("");
       await refresh();
+      await record(taskWins(story, id, next).map((w) => ({ ...w, story: story.title, key: story.key })));
     } catch (e) {
       setError(`Skaldleaf couldn't save that task. ${detail(e)}`);
     }

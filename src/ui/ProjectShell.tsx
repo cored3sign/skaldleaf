@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { FORMAT_LABELS, PIPELINES } from "../domain/pipeline";
+import { useMomentum } from "../state/MomentumContext";
 import { useVault } from "../state/VaultContext";
+import { celebrate as celebrateWin } from "./celebrate";
 import { setStage } from "../storage/stories";
 import { Contours } from "./Contours";
 import { FORMAT_TINTS } from "./formats";
@@ -16,7 +18,6 @@ import { Plotlines } from "./sections/Plotlines";
 import { Scenes } from "./sections/Scenes";
 import { Submissions } from "./sections/Submissions";
 import { Versions } from "./sections/Versions";
-import { useToast } from "./Toast";
 import { useProject } from "./useProject";
 
 const detail = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -79,13 +80,21 @@ export function ProjectShell({ storyKey, onBack }: { storyKey: string; onBack: (
   const { stories, fs, refresh, status } = useVault();
   const story = stories.find((s) => s.key === storyKey);
   const { project, reload, error: loadError } = useProject(storyKey);
-  const toast = useToast();
+  const { record, lastWin } = useMomentum();
   const [section, setSection] = useState<Section>("Overview");
   const [busy, setBusy] = useState(false);
   const [stageError, setStageError] = useState("");
   const route = useRef<HTMLDivElement>(null);
   const surveyed = useRef(false);
   const stage = story?.stage;
+
+  // Wins recorded for this story play their celebration on the header's route; earlier ones don't replay on arrival.
+  const played = useRef(lastWin?.n ?? 0);
+  useEffect(() => {
+    if (!lastWin || lastWin.n === played.current) return;
+    played.current = lastWin.n;
+    if (lastWin.win.key === storyKey && !lastWin.win.celebrated) celebrateWin(lastWin.win.size, route.current);
+  }, [lastWin, storyKey]);
 
   useEffect(() => {
     if (!surveyed.current) return;
@@ -117,7 +126,12 @@ export function ProjectShell({ storyKey, onBack }: { storyKey: string; onBack: (
       await setStage(fs, story, story.stage + 1);
       surveyed.current = true;
       await refresh();
-      toast(`Stage surveyed: ${pipeline[story.stage - 1]}. Next: ${pipeline[story.stage]}.`, "flag");
+      const name = pipeline[story.stage - 1];
+      const met = story.goal?.stage === story.stage;
+      await record([
+        ...(met ? [{ size: "medium" as const, story: story.title, key: story.key, text: `Goal met: finished stage ${story.stage}`, toast: `Goal met: ${name} is finished. Next: ${pipeline[story.stage]}.`, celebrated: true }] : []),
+        { size: "medium", story: story.title, key: story.key, text: `Stage surveyed: ${name}`, toast: `Stage surveyed: ${name}. Next: ${pipeline[story.stage]}.`, celebrated: true },
+      ]);
     } catch (e) {
       setStageError(`Skaldleaf couldn't save the stage. ${detail(e)}`);
     } finally {

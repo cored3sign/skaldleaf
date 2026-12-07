@@ -1,11 +1,14 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { pageCountOf, parseFountain, type FountainEl } from "../../domain/fountain";
 import { GUIDES } from "../../domain/guides";
+import { draftEnded, wordCount } from "../../domain/facts";
+import { pageCount } from "../../domain/fountain";
+import { sessionWin } from "../../domain/wins";
+import { useMomentum } from "../../state/MomentumContext";
 import { registerFlush } from "../../state/pending";
 import { useVault } from "../../state/VaultContext";
 import { readDraft, saveDraft, saveVersion, type Project, type SceneCard } from "../../storage/project";
 import { animate, EASE_OUT, motionOK } from "../motion";
-import { useToast } from "../Toast";
 import { detail } from "./EditBlock";
 import { Sheet } from "./Sheet";
 
@@ -36,7 +39,7 @@ export function Draft({ project, reload }: { project: Project; reload: () => Pro
 
 function FountainDraft({ project, reload }: { project: Project; reload: () => Promise<void> }) {
   const { fs, config } = useVault();
-  const toast = useToast();
+  const { record } = useMomentum();
   const story = project.story;
   const [text, setText] = useState(project.draft ?? "");
   const [scene, setScene] = useState(0);
@@ -82,6 +85,10 @@ function FountainDraft({ project, reload }: { project: Project; reload: () => Pr
       saved.current = now;
       setError("");
       setStatus("Saved");
+      if (!ended.current && draftEnded(now)) {
+        ended.current = true;
+        await record([{ size: "medium", story: story.title, key: story.key, text: "Draft finished", toast: `FADE OUT. A whole draft of ${story.title}.` }]).catch(() => {});
+      }
     } catch (e) {
       setStatus("");
       setError(`Skaldleaf couldn't save the draft. Your text is still here. ${detail(e)}`);
@@ -89,7 +96,28 @@ function FountainDraft({ project, reload }: { project: Project; reload: () => Pr
     }
   }, [fs, config, story]);
 
-  useEffect(() => registerFlush(() => flush().catch(() => {})), [flush]);
+  // A writing session: counted from when the Draft opened, logged once when the writer leaves, switches vault or quits.
+  const count = (t: string) => ({ words: wordCount(t), pages: t.trim() ? pageCount(t) : 0 });
+  const session = useRef(count(project.draft ?? ""));
+  const ended = useRef(draftEnded(project.draft ?? ""));
+  const logSession = useCallback(async () => {
+    const end = count(saved.current);
+    const win = sessionWin(session.current, end);
+    if (!win) return;
+    session.current = end;
+    await record([{ ...win, story: story.title, key: story.key }]).catch(() => {});
+  }, [record, story]);
+  const logSessionRef = useRef(logSession);
+  logSessionRef.current = logSession;
+
+  useEffect(
+    () =>
+      registerFlush(async () => {
+        await flush().catch(() => {});
+        await logSessionRef.current();
+      }),
+    [flush],
+  );
 
   // A reload (the window regained focus) brings the file's text; take it when nothing here is unsaved.
   useEffect(() => {
@@ -126,7 +154,8 @@ function FountainDraft({ project, reload }: { project: Project; reload: () => Pr
 
   useEffect(
     () => () => {
-      if (latest.current !== saved.current) void flush().catch(() => {});
+      const pending = latest.current !== saved.current ? flush().catch(() => {}) : Promise.resolve();
+      void pending.then(() => logSessionRef.current());
     },
     [flush],
   );
@@ -178,7 +207,7 @@ function FountainDraft({ project, reload }: { project: Project; reload: () => Pr
       setNote("");
       setStamped(info.n);
       await reload();
-      toast(`Saved v${info.n}.`, "check");
+      await record([{ size: "medium", story: story.title, key: story.key, text: `Version saved: v${info.n}`, toast: `Saved v${info.n}.` }]);
     } catch (e) {
       setError(`Skaldleaf couldn't save a version. ${detail(e)}`);
     }

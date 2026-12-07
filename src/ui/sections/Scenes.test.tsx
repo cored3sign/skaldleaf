@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MomentumProvider } from "../../state/MomentumContext";
 import { VaultProvider } from "../../state/VaultContext";
 import { MemoryFs } from "../../storage/fs";
 import { sampleConfig, sampleFiles } from "../../test/sampleVault";
@@ -68,7 +69,9 @@ async function open(section: RegExp, extra: Record<string, string> = {}) {
   render(
     <ToastProvider>
       <VaultProvider initialFs={fs} initialConfig={sampleConfig()}>
-        <ProjectShell storyKey="Saltglass" onBack={() => {}} />
+        <MomentumProvider>
+          <ProjectShell storyKey="Saltglass" onBack={() => {}} />
+        </MomentumProvider>
       </VaultProvider>
     </ToastProvider>,
   );
@@ -117,6 +120,7 @@ describe("scenes", () => {
     await user.click(screen.getByRole("button", { name: "Save scene" }));
     expect(await screen.findByRole("heading", { name: "Thaw" })).toBeInTheDocument();
     expect(fs.files[SCENES]).toMatch(/## First snow[\s\S]*## Thaw[\s\S]*- \*\*Beneath:\*\* Nobody says sorry\.\n$/);
+    await vi.waitFor(() => expect(fs.files["Logbook.md"]).toContain("· Saltglass · New scene card: Thaw"));
   });
 });
 

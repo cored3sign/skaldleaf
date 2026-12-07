@@ -25,6 +25,8 @@ export interface Win {
   text: string;
   /** What the toast says; the log text when omitted. */
   toast?: string;
+  /** The page already played its own moment (surveying a stage plants a stake). */
+  celebrated?: boolean;
 }
 
 export interface MomentumValue {

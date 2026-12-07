@@ -1,4 +1,5 @@
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useMomentum } from "../../state/MomentumContext";
 import { useVault } from "../../state/VaultContext";
 import { moveItem, renderScene, saveSection, type Project, type SceneCard, type SceneInput } from "../../storage/project";
 import { FORMAT_TINTS } from "../formats";
@@ -8,6 +9,7 @@ const EMPTY: SceneInput = { title: "", slug: "", act: "", what: "", detail: "", 
 
 export function Scenes({ project, reload }: { project: Project; reload: () => Promise<void> }) {
   const { fs, config } = useVault();
+  const { record } = useMomentum();
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const [error, setError] = useState("");
   const scenes = project.scenes;
@@ -27,6 +29,7 @@ export function Scenes({ project, reload }: { project: Project; reload: () => Pr
     run("save the scene", async () => {
       if (!fs || !config) return;
       await saveSection(fs, config.layout, project.story, "scenes", index, renderScene(next));
+      if (index === null) void record([{ size: "small", story: project.story.title, key: project.story.key, text: `New scene card: ${next.title.trim() || "untitled"}` }]);
       setEditing(null);
     });
   const move = (from: number, to: number) =>

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MomentumProvider } from "../../state/MomentumContext";
 import { VaultProvider } from "../../state/VaultContext";
 import { MemoryFs } from "../../storage/fs";
 import { today } from "../../storage/project";
@@ -29,7 +30,9 @@ async function open(section: RegExp, files = sampleFiles()) {
   render(
     <ToastProvider>
       <VaultProvider initialFs={fs} initialConfig={sampleConfig()}>
-        <ProjectShell storyKey="The Lighthouse Ledger" onBack={() => {}} />
+        <MomentumProvider>
+          <ProjectShell storyKey="The Lighthouse Ledger" onBack={() => {}} />
+        </MomentumProvider>
       </VaultProvider>
     </ToastProvider>,
   );
@@ -104,5 +107,16 @@ describe("guide", () => {
     expect(screen.getByRole("heading", { name: "How a book reaches readers" })).toBeInTheDocument();
     expect(screen.getByText("Query letter")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "How a script reaches the screen" })).not.toBeInTheDocument();
+  });
+
+  it("ticking the last task of the stage logs two wins", async () => {
+    const files = sampleFiles();
+    files[LEDGER] = files[LEDGER].replace("created:", "tasks:\n  names: done\n  bios: done\n  arc: done\n  theme: done\ncreated:");
+    const { fs, user } = await open(/^Pipeline checklist/, files);
+    const status = await screen.findByRole("group", { name: "Status of Define the world and its locations" });
+    await user.click(within(status).getByRole("button", { name: "Done" }));
+    await vi.waitFor(() => expect(fs.files["Logbook.md"]).toContain("· The Lighthouse Ledger · Stage done: Characters & theme"));
+    expect(fs.files["Logbook.md"]).toContain("· The Lighthouse Ledger · Task done: Define the world and its locations");
+    expect(await screen.findByText("Characters & theme is done. Next: mark it surveyed.")).toBeInTheDocument();
   });
 });

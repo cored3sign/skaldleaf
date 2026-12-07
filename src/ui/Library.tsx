@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useState } from "react";
+import { useMomentum } from "../state/MomentumContext";
 import { useVault } from "../state/VaultContext";
 import { LIBRARY_KINDS, loadLibrary, pullIntoStory, renameLibraryRefs, saveLibraryItem, type LibraryItem, type LibraryKind } from "../storage/library";
 import { renderSection, type Row } from "../storage/sections";
@@ -30,6 +31,7 @@ type Editing = { kind: LibraryKind; item: LibraryItem | null };
 
 export function Library() {
   const { fs, config, stories } = useVault();
+  const { record } = useMomentum();
   const toast = useToast();
   const [items, setItems] = useState<LibraryItem[] | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -53,6 +55,7 @@ export function Library() {
     try {
       const name = title.trim().replace(/\r?\n/g, " ");
       await saveLibraryItem(fs, config.layout, e.kind, e.item ? e.item.index : null, renderSection({ title: name, meta: e.item?.meta, text, page, beneath }));
+      if (!e.item) void record([{ size: "small", story: "Library", text: `New library item: ${name}` }]);
       if (e.item && e.item.title !== name) {
         // Links name the item by title, so a rename carries every linked copy along with it.
         const n = await renameLibraryRefs(fs, config.layout, stories, e.item, name);

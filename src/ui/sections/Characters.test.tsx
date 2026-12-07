@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MomentumProvider } from "../../state/MomentumContext";
 import { VaultProvider } from "../../state/VaultContext";
 import { MemoryFs } from "../../storage/fs";
 import { sampleConfig, sampleFiles } from "../../test/sampleVault";
@@ -52,7 +53,9 @@ async function open(files: Record<string, string> = { ...sampleFiles(), [CHARS]:
   render(
     <ToastProvider>
       <VaultProvider initialFs={fs} initialConfig={sampleConfig()}>
-        <ProjectShell storyKey="Saltglass" onBack={() => {}} />
+        <MomentumProvider>
+          <ProjectShell storyKey="Saltglass" onBack={() => {}} />
+        </MomentumProvider>
       </VaultProvider>
     </ToastProvider>,
   );

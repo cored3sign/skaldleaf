@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MomentumProvider } from "../../state/MomentumContext";
 import { VaultProvider } from "../../state/VaultContext";
 import { MemoryFs } from "../../storage/fs";
 import { sampleConfig, sampleFiles } from "../../test/sampleVault";
@@ -41,7 +42,9 @@ async function open(section: RegExp, extra: Record<string, string> = {}) {
   render(
     <ToastProvider>
       <VaultProvider initialFs={fs} initialConfig={sampleConfig()}>
-        <ProjectShell storyKey="Saltglass" onBack={() => {}} />
+        <MomentumProvider>
+          <ProjectShell storyKey="Saltglass" onBack={() => {}} />
+        </MomentumProvider>
       </VaultProvider>
     </ToastProvider>,
   );
@@ -107,7 +110,9 @@ describe("draft", () => {
     const fs = new MemoryFs(files);
     render(
       <VaultProvider initialFs={fs} initialConfig={sampleConfig()}>
-        <ProjectShell storyKey="Saltglass" onBack={() => {}} />
+        <MomentumProvider>
+          <ProjectShell storyKey="Saltglass" onBack={() => {}} />
+        </MomentumProvider>
       </VaultProvider>,
     );
     await userEvent.setup().click(await screen.findByRole("button", { name: /^Draft/ }));
@@ -179,5 +184,23 @@ describe("draft changed in another app", () => {
     fs.files[DRAFT] = OTHER;
     fireEvent.focus(window);
     await vi.waitFor(() => expect(box).toHaveValue(OTHER));
+  });
+
+  it("a session of 50 words or more is logged when the writer leaves the Draft", async () => {
+    const { fs, user } = await open(/^Draft/);
+    const box = await screen.findByLabelText("Screenplay in Fountain format");
+    const sixty = Array.from({ length: 60 }, (_, i) => `word${i}`).join(" ");
+    fireEvent.change(box, { target: { value: `${SCRIPT}${sixty}\n` } });
+    await user.click(screen.getByRole("button", { name: /^Overview/ }));
+    await vi.waitFor(() => expect(fs.files["Logbook.md"]).toContain("· Saltglass · 60 new words"));
+  });
+
+  it("a short session isn't logged", async () => {
+    const { fs, user } = await open(/^Draft/);
+    const box = await screen.findByLabelText("Screenplay in Fountain format");
+    fireEvent.change(box, { target: { value: `${SCRIPT}Just a few words.\n` } });
+    await user.click(screen.getByRole("button", { name: /^Overview/ }));
+    await vi.waitFor(() => expect(fs.files[DRAFT]).toContain("Just a few words."));
+    expect(fs.files["Logbook.md"]).toBeUndefined();
   });
 });

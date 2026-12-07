@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Markdown } from "../Markdown";
 import type { Row } from "../../storage/sections";
+import { useMomentum } from "../../state/MomentumContext";
 import { useVault } from "../../state/VaultContext";
 import { clearOverride, detach as detachFromLibrary, overrideField, readLibrary, resolveInstance, type LibraryItem, type Resolved } from "../../storage/library";
 import { renderCharacter, saveSection, type Character, type Project } from "../../storage/project";
@@ -24,6 +25,7 @@ function revealStrata(el: HTMLElement | null) {
 
 export function Characters({ project, reload }: { project: Project; reload: () => Promise<void> }) {
   const { fs, config } = useVault();
+  const { record } = useMomentum();
   const toast = useToast();
   const [current, setCurrent] = useState(0);
   const [layer, setLayer] = useState<Layer>("page");
@@ -72,6 +74,7 @@ export function Characters({ project, reload }: { project: Project; reload: () =
     const blank = (fields: string[]): Row[] => fields.map((field) => ({ field, value: "" }));
     try {
       await saveSection(fs, config.layout, project.story, "characters", null, renderCharacter({ title: name, role, text: "", page: blank(STARTER_PAGE), beneath: blank(STARTER_BENEATH), overrides: [], detached: false, meta: {} }));
+      void record([{ size: "small", story: project.story.title, key: project.story.key, text: `New character: ${name}` }]);
       setCurrent(chars.length);
       setAdding(false);
       setError("");

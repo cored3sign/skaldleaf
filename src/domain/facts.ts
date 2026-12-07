@@ -30,13 +30,16 @@ function lastLine(text: string): string {
   return lines[lines.length - 1] ?? "";
 }
 
+/** True when a Fountain draft ends on THE END, FADE OUT. or FADE TO BLACK. */
+export const draftEnded = (text: string): boolean => ENDING.test(lastLine(text));
+
 export function factsOf(p: Project): StoryFacts {
   const draft = p.draft ?? "";
   const has = (field: RegExp) => p.characters.filter((c) => [...c.page, ...c.beneath].some((r) => field.test(r.field.trim()) && r.value.trim())).length;
   return {
     words: wordCount(draft),
     pages: draft.trim() ? pageCount(draft) : 0,
-    ended: ENDING.test(lastLine(draft)),
+    ended: draftEnded(draft),
     titlePage: /^\s*title\s*:/i.test(draft),
     characters: p.characters.length,
     named: p.characters.filter((c) => c.title.trim()).length,

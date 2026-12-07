@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useMomentum } from "../../state/MomentumContext";
 import { useVault } from "../../state/VaultContext";
 import { renderPlotline, saveSection, type Plotline, type Project } from "../../storage/project";
 import { Markdown } from "../Markdown";
@@ -9,6 +10,7 @@ type Draft = { title: string; text: string; beats: string; meta?: Record<string,
 
 export function Plotlines({ project, reload }: { project: Project; reload: () => Promise<void> }) {
   const { fs, config } = useVault();
+  const { record } = useMomentum();
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const [error, setError] = useState("");
   const list = useRef<HTMLDivElement>(null);
@@ -27,6 +29,7 @@ export function Plotlines({ project, reload }: { project: Project; reload: () =>
     try {
       const beats = d.beats.split(/\r?\n/).map((b) => b.replace(/^\s*[-*]\s*/, "").trim()).filter(Boolean);
       await saveSection(fs, config.layout, project.story, "plotlines", index, renderPlotline({ title: d.title, text: d.text, beats, meta: d.meta }));
+      if (index === null) void record([{ size: "small", story: project.story.title, key: project.story.key, text: `New plotline: ${d.title.trim() || "untitled"}` }]);
       setEditing(null);
       setError("");
       await reload();

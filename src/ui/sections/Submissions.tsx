@@ -1,6 +1,8 @@
 import { useId, useState } from "react";
 import { useVault } from "../../state/VaultContext";
 import { daysLeft } from "../../domain/dates";
+import { submissionWins } from "../../domain/wins";
+import { useMomentum } from "../../state/MomentumContext";
 import { saveSubmissions, type Project, type Submission } from "../../storage/project";
 import { detail } from "./EditBlock";
 
@@ -14,6 +16,7 @@ const countdown = (n: number) => (n > 1 ? `${n} days left` : n === 1 ? "1 day le
 
 export function Submissions({ project, reload }: { project: Project; reload: () => Promise<void> }) {
   const { fs, config } = useVault();
+  const { record } = useMomentum();
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const [error, setError] = useState("");
   const rows = project.submissions;
@@ -24,10 +27,13 @@ export function Submissions({ project, reload }: { project: Project; reload: () 
   const save = async (index: number | null, next: Submission) => {
     if (!fs || !config) return;
     try {
-      await saveSubmissions(fs, config.layout, project.story, index === null ? [...rows, next] : rows.map((r, i) => (i === index ? next : r)));
+      const after = index === null ? [...rows, next] : rows.map((r, i) => (i === index ? next : r));
+      await saveSubmissions(fs, config.layout, project.story, after);
       setEditing(null);
       setError("");
       await reload();
+      const story = project.story;
+      await record(submissionWins(story.title, rows, after).map((w) => ({ ...w, story: story.title, key: story.key })));
     } catch (e) {
       setError(`Skaldleaf couldn't save the submission. ${detail(e)}`);
     }

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MomentumProvider } from "../state/MomentumContext";
 import { VaultProvider } from "../state/VaultContext";
 import { MemoryFs } from "../storage/fs";
 import { sampleConfig, sampleFiles } from "../test/sampleVault";
@@ -23,7 +24,9 @@ function renderShell(storyKey = "Saltglass", files = sampleFiles()) {
   render(
     <ToastProvider>
       <VaultProvider initialFs={fs} initialConfig={sampleConfig()}>
-        <ProjectShell storyKey={storyKey} onBack={onBack} />
+        <MomentumProvider>
+          <ProjectShell storyKey={storyKey} onBack={onBack} />
+        </MomentumProvider>
       </VaultProvider>
     </ToastProvider>,
   );
@@ -45,7 +48,9 @@ describe("project shell", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Stage surveyed: Structure & treatment. Next: First draft.");
     expect(screen.getByText("Stage 4 of 8: First draft")).toBeInTheDocument();
     expect(fs.files[SALTGLASS]).toContain("\nstage: 4\n");
-    expect(fs.writes).toEqual([SALTGLASS]);
+    // The stage change, then the logbook line that records it.
+    expect(fs.writes).toEqual([SALTGLASS, "Logbook.md"]);
+    expect(fs.files["Logbook.md"]).toContain("· Saltglass · Stage surveyed: Structure & treatment");
   });
 
   it("hides the survey button at stage 8", async () => {
