@@ -37,6 +37,8 @@ interface State {
   status: VaultStatus;
   /** The open vault's folder; momentum keys its app-side cache by it. */
   path?: string;
+  /** True once the open vault's stories have been listed (an empty list included). */
+  listed?: boolean;
   config?: VaultConfig;
   fs?: VaultFs;
   missingPath?: string;
@@ -78,7 +80,7 @@ export function VaultProvider({ children, initialFs, initialConfig }: { children
 
   const show = useCallback(async (fs: VaultFs, config: VaultConfig, path: string) => {
     const { stories, problems } = await listStories(fs, config.layout);
-    setState({ status: "open", path, fs, config, stories, problems });
+    setState({ status: "open", path, listed: true, fs, config, stories, problems });
   }, []);
 
   const openPath = useCallback(
@@ -107,7 +109,7 @@ export function VaultProvider({ children, initialFs, initialConfig }: { children
       try {
         await show(fs, config, info.path);
       } catch (e) {
-        setState({ status: "open", path: info.path, fs, config, ...EMPTY, error: messageFor(e) });
+        setState({ status: "open", path: info.path, listed: true, fs, config, ...EMPTY, error: messageFor(e) });
       }
       return true;
     },
@@ -158,7 +160,7 @@ export function VaultProvider({ children, initialFs, initialConfig }: { children
         if (obsidian) await fs.write(".obsidian/app.json", `${JSON.stringify({ showUnsupportedFiles: true }, null, 2)}\n`, { createNew: true });
         await addRecent(info.path);
         await syncRecent();
-        setState({ status: "open", path: info.path, fs, config, ...EMPTY });
+        setState({ status: "open", path: info.path, listed: true, fs, config, ...EMPTY });
       } catch (e) {
         setState((s) => ({ ...s, error: messageFor(e) }));
       }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 import type { VaultFs } from "./storage/fs";
 import type { VaultConfig } from "./storage/layout";
+import { MomentumProvider } from "./state/MomentumContext";
 import { useVault, VaultProvider } from "./state/VaultContext";
 import { Gallery } from "./ui/Gallery";
 import { Guide } from "./ui/Guide";
@@ -19,8 +20,10 @@ export function App({ fs, config }: { fs?: VaultFs; config?: VaultConfig }) {
   return (
     <VaultProvider initialFs={fs} initialConfig={config}>
       <ToastProvider>
-        <Shell />
-        <Tweaks />
+        <MomentumProvider>
+          <Shell />
+          <Tweaks />
+        </MomentumProvider>
       </ToastProvider>
     </VaultProvider>
   );

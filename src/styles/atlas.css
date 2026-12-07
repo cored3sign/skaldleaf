@@ -361,3 +361,7 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
   .chars, .draft, .uni, .guide-grid { grid-template-columns: 1fr; }
   .libgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Momentum celebrations (src/ui/celebrate.ts). */
+.bigroute .stop.stamp { transform-box: fill-box; transform-origin: center; animation: stamp .55s var(--ease-spring); }
+.bigroute .route-off { fill: none; stroke: var(--route); stroke-width: 2.5; stroke-dasharray: 2 6; stroke-linecap: round; }
