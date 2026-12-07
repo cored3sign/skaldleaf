@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { invoke } from "@tauri-apps/api/core";
 import userEvent from "@testing-library/user-event";
 import { App } from "./App";
 import { MemoryFs } from "./storage/fs";
@@ -70,5 +71,25 @@ describe("App shell", () => {
     await visit(/^Project notes 2/, "Abel needs one scene where he's wrong.");
     await visit(/^Pipeline checklist/, "Write the logline");
     await visit(/^Submissions/, "Harbor Film Lab");
+  });
+
+  it("Switch vault saves the draft's last keystrokes before the vault closes", async () => {
+    const DRAFT = "Stories/Saltglass/Saltglass.fountain";
+    const fs = new MemoryFs({ ...sampleFiles(), [DRAFT]: "INT. GLASSWORKS - MORNING\n" });
+    let atClose: string | undefined;
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "vault_close") atClose = fs.files[DRAFT];
+      return undefined;
+    });
+    const user = userEvent.setup();
+    render(<App fs={fs} config={sampleConfig()} />);
+    await user.click(await screen.findByRole("button", { name: "Open Saltglass" }));
+    await user.click(await screen.findByRole("button", { name: /^Draft/ }));
+    const box = await screen.findByLabelText("Screenplay in Fountain format");
+    fireEvent.change(box, { target: { value: "INT. GLASSWORKS - MORNING\n\nLast words." } });
+    await user.click(screen.getByRole("button", { name: "Switch vault" }));
+    await vi.waitFor(() => expect(atClose).toBeDefined());
+    expect(atClose).toBe("INT. GLASSWORKS - MORNING\n\nLast words.");
+    vi.mocked(invoke).mockReset();
   });
 });

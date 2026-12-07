@@ -12,6 +12,9 @@ import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/atlas.css";
 import { App } from "./App";
+import { installQuitHandler } from "./state/quit";
+
+installQuitHandler();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

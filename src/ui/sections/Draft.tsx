@@ -1,6 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { pageCountOf, parseFountain, type FountainEl } from "../../domain/fountain";
 import { GUIDES } from "../../domain/guides";
+import { registerFlush } from "../../state/pending";
 import { useVault } from "../../state/VaultContext";
 import { readDraft, saveDraft, saveVersion, type Project, type SceneCard } from "../../storage/project";
 import { animate, EASE_OUT, motionOK } from "../motion";
@@ -87,6 +88,8 @@ function FountainDraft({ project, reload }: { project: Project; reload: () => Pr
       throw e;
     }
   }, [fs, config, story]);
+
+  useEffect(() => registerFlush(() => flush().catch(() => {})), [flush]);
 
   // A reload (the window regained focus) brings the file's text; take it when nothing here is unsaved.
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { flushAll } from "./pending";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { Story, StoryProblem } from "../domain/types";
@@ -171,6 +172,7 @@ export function VaultProvider({ children, initialFs, initialConfig }: { children
       setState((s) => (s.status === "missing" && s.missingPath === path ? { status: "welcome", ...EMPTY } : s));
     },
     async closeVault() {
+      await flushAll();
       await invoke("vault_close").catch(() => undefined);
       setState({ status: "welcome", ...EMPTY });
     },

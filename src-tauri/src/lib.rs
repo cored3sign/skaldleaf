@@ -1,9 +1,12 @@
+mod quit;
 mod vault;
 
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::State;
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
+
+use crate::quit::QuitGate;
 
 /// The open vault's canonical root. Every file command resolves against it.
 #[derive(Default)]
@@ -85,14 +88,36 @@ fn import_read(path: String) -> Result<ImportFile, String> {
   Ok(ImportFile { name, contents })
 }
 
+/// The page has saved what was pending; quit for real.
+#[tauri::command]
+fn app_quit(app: AppHandle, gate: State<QuitGate>) {
+  gate.release();
+  app.exit(0);
+}
+
+/// Asks the page to save pending work, and quits anyway after three seconds if it never answers.
+fn ask_page_to_save(app: &AppHandle) {
+  if !app.state::<QuitGate>().ask() {
+    return;
+  }
+  let _ = app.emit("skaldleaf://quit-requested", ());
+  let handle = app.clone();
+  std::thread::spawn(move || {
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    handle.state::<QuitGate>().release();
+    handle.exit(0);
+  });
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
     .manage(VaultState::default())
+    .manage(QuitGate::default())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_store::Builder::default().build())
     .invoke_handler(tauri::generate_handler![
-      vault_create, vault_open, vault_close, vault_list, vault_read, vault_write, vault_exists, import_read
+      vault_create, vault_open, vault_close, vault_list, vault_read, vault_write, vault_exists, import_read, app_quit
     ])
     .setup(|app| {
       if cfg!(debug_assertions) {
@@ -104,6 +129,18 @@ pub fn run() {
       }
       Ok(())
     })
-    .run(tauri::generate_context!())
-    .expect("error while building tauri application");
+    .build(tauri::generate_context!())
+    .expect("error while building tauri application")
+    .run(|app, event| match event {
+      // Closing the window or quitting (Cmd+Q) waits until the page has saved the draft.
+      RunEvent::WindowEvent { event: WindowEvent::CloseRequested { api, .. }, .. } if app.state::<QuitGate>().hold() => {
+        api.prevent_close();
+        ask_page_to_save(app);
+      }
+      RunEvent::ExitRequested { api, .. } if app.state::<QuitGate>().hold() => {
+        api.prevent_exit();
+        ask_page_to_save(app);
+      }
+      _ => {}
+    });
 }
