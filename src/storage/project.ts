@@ -1,3 +1,4 @@
+import { today } from "../domain/dates";
 import type { Story, TaskState } from "../domain/types";
 import { parseNote, stringifyNote, updateFrontmatter } from "./frontmatter";
 import type { VaultFs } from "./fs";
@@ -85,10 +86,7 @@ export interface Project {
 }
 
 const detail = (e: unknown) => (e instanceof Error ? e.message : String(e));
-export const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+export { today };
 const versionsDir = (story: Story) => `.skaldleaf/versions/${story.key}`;
 const eolOf = (s: string) => (s.includes("\r\n") ? "\r\n" : "\n");
 

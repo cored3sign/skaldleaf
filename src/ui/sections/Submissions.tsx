@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { useVault } from "../../state/VaultContext";
-import { saveSubmissions, today, type Project, type Submission } from "../../storage/project";
+import { daysLeft } from "../../domain/dates";
+import { saveSubmissions, type Project, type Submission } from "../../storage/project";
 import { detail } from "./EditBlock";
 
 const STATUSES = ["Planning", "Submitted", "Under review", "Accepted", "Declined", "Withdrawn"];
@@ -8,17 +9,6 @@ const FINAL = new Set(["accepted", "declined", "withdrawn"]);
 const TYPES = ["Contest", "Fellowship", "Lab", "Grant", "Manager", "Agent", "Producer", "Publisher", "Festival", "Hosting site"];
 const BLANK: Submission = { where: "", type: "", status: "Planning", sent: "", deadline: "", response: "", followUp: "" };
 
-const dayNumber = (iso: string) => {
-  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso.trim());
-  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : null;
-};
-
-/** Days from today to a YYYY-MM-DD date; null when there's no readable date. */
-export function daysLeft(deadline: string, now = today()): number | null {
-  const d = dayNumber(deadline);
-  const t = dayNumber(now);
-  return d === null || t === null ? null : d - t;
-}
 
 const countdown = (n: number) => (n > 1 ? `${n} days left` : n === 1 ? "1 day left" : n === 0 ? "Due today" : `Closed ${-n} ${n === -1 ? "day" : "days"} ago`);
 
