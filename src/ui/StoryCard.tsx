@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
-import { progress } from "../domain/guides";
 import { PIPELINES } from "../domain/pipeline";
+import { nudgeFor, projectPct, stageStats } from "../domain/nudge";
 import type { Story } from "../domain/types";
 import { Contours, hash } from "./Contours";
 import { FORMAT_TINTS } from "./formats";
@@ -12,22 +12,35 @@ export function gridRef(key: string): string {
   return `${(h % 9) + 1}${"ABCDEFGH"[Math.floor(h / 9) % 8]}`;
 }
 
-/** A story's guide progress, or "Imported idea" for an imported note nobody has worked on yet. */
-export function progressLabel(story: Story): string {
-  if (story.importedFrom && Object.keys(story.tasks).length === 0) return "Imported idea";
-  return `${Math.round(progress(story.format, story.tasks) * 100)}%`;
+const confirmed = (story: Story) => Object.values(story.tasks).includes("done");
+
+/** How far along a story is: its current stage and the whole project, counting confirmed tasks only. */
+export function progressLabel(story: Story, suggested: string[] = []): string {
+  const looks = suggested.length ? ` · ${suggested.length} ${suggested.length === 1 ? "task looks" : "tasks look"} done` : "";
+  if (story.importedFrom && !confirmed(story)) return `Imported idea${looks}`;
+  return `Stage ${story.stage} · ${stageStats(story, suggested).pct}%`;
 }
+
+const BADGES = { push: "Worth pushing", backburner: "Back burner" } as const;
 
 export const inDevelopment = (story: Story): boolean => Object.keys(story.tasks).length > 0;
 
-export function StoryCard({ story, onOpen }: { story: Story; onOpen: (key: string) => void }) {
+export function StoryCard({ story, onOpen, suggested = [] }: { story: Story; onOpen: (key: string) => void; suggested?: string[] }) {
   const { tint, deep } = FORMAT_TINTS[story.format];
+  const badge = story.promise === "push" || story.promise === "backburner" ? BADGES[story.promise] : null;
+  const nudge = nudgeFor(story, suggested);
+  const imported = story.importedFrom && !confirmed(story);
   return (
     <button type="button" className="t" data-key={story.key} style={{ "--tint": tint } as CSSProperties} aria-label={`Open ${story.title}`} onClick={() => onOpen(story.key)}>
       <div className="plate">
         <Contours seed={story.key} tint={deep} />
         <span className="ref" aria-hidden="true">{gridRef(story.key)}</span>
         <span className="fmt">{story.form}</span>
+        {badge && (
+          <span className={`promise ${story.promise}`} title={story.promiseBy === "Claude" ? "Claude's rating (feedback, not a forecast)" : "Your rating"}>
+            {badge}
+          </span>
+        )}
       </div>
       <div className="tbody">
         <h2>{story.title}</h2>
@@ -37,8 +50,12 @@ export function StoryCard({ story, onOpen }: { story: Story; onOpen: (key: strin
           <span>
             Stage {story.stage} · <b>{PIPELINES[story.format][story.stage - 1]}</b>
           </span>
-          <span>{progressLabel(story)}</span>
         </div>
+        <div className="pcts">
+          <span>{progressLabel(story, suggested)}</span>
+          {!imported && <span>{`Project ${projectPct(story)}%`}</span>}
+        </div>
+        {nudge && <p className="nudge">{nudge.text}</p>}
       </div>
     </button>
   );

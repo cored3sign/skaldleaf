@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FORMAT_LABELS, FORMATS, type Format } from "../domain/pipeline";
+import { useMomentum } from "../state/MomentumContext";
 import { useVault } from "../state/VaultContext";
 import { TauriImportReader, type ImportReader } from "../storage/fs";
 import { ImportDialog } from "./ImportDialog";
@@ -7,8 +8,10 @@ import { NewStoryDialog } from "./NewStoryDialog";
 import { PlusIcon } from "./Icons";
 import { animate, EASE_OUT, motionOK, SPRING } from "./motion";
 import { inDevelopment, StoryCard } from "./StoryCard";
+import { WeekPanel } from "./WeekPanel";
+import { WelcomeBack, WithinReach } from "./WithinReach";
 
-type Filter = "all" | "dev" | Format;
+type Filter = "all" | "dev" | "push" | Format;
 const SWATCH: Record<Format, string> = { film: "var(--film)", book: "var(--book)", game: "var(--game)" };
 
 /** The one load moment: the surveyor's pen draws each card's route in turn. */
@@ -49,6 +52,7 @@ const defaultReader = new TauriImportReader();
 
 export function Gallery({ onOpen, reader = defaultReader }: { onOpen: (key: string) => void; reader?: ImportReader }) {
   const { stories, problems } = useVault();
+  const { suggested } = useMomentum();
   const [filter, setFilter] = useState<Filter>("all");
   const [dialog, setDialog] = useState<"new" | "import" | null>(null);
   const grid = useRef<HTMLDivElement>(null);
@@ -73,7 +77,7 @@ export function Gallery({ onOpen, reader = defaultReader }: { onOpen: (key: stri
     before.current = cardRects(grid.current);
     setFilter(next);
   };
-  const shown = stories.filter((s) => filter === "all" || (filter === "dev" ? inDevelopment(s) : s.format === filter));
+  const shown = stories.filter((s) => filter === "all" || (filter === "dev" ? inDevelopment(s) : filter === "push" ? s.promise === "push" : s.format === filter));
   const chip = (id: Filter, label: string, swatch?: string) => (
     <button key={id} type="button" className="chip" aria-pressed={filter === id} onClick={() => pick(id)}>
       {swatch && <span className="sw" style={{ background: swatch }} aria-hidden="true" />}
@@ -113,11 +117,20 @@ export function Gallery({ onOpen, reader = defaultReader }: { onOpen: (key: stri
         </div>
       )}
 
+      <WelcomeBack />
+      {stories.length > 0 && (
+        <div className="momentum">
+          <WithinReach onOpen={onOpen} />
+          <WeekPanel />
+        </div>
+      )}
+
       <div className="filters" role="group" aria-label="Filter stories">
         {chip("all", `All ${stories.length}`)}
         {FORMATS.map((f) => chip(f, `${FORMAT_LABELS[f]} ${stories.filter((s) => s.format === f).length}`, SWATCH[f]))}
         <span className="sep" aria-hidden="true" />
         {chip("dev", `In development ${stories.filter(inDevelopment).length}`)}
+        {chip("push", `Worth pushing ${stories.filter((s) => s.promise === "push").length}`)}
       </div>
 
       {stories.length === 0 ? (
@@ -127,7 +140,7 @@ export function Gallery({ onOpen, reader = defaultReader }: { onOpen: (key: stri
       ) : (
         <div className="grid" ref={grid}>
           {shown.map((s) => (
-            <StoryCard key={s.path} story={s} onOpen={onOpen} />
+            <StoryCard key={s.path} story={s} onOpen={onOpen} suggested={suggested[s.key]} />
           ))}
           <button type="button" className="t newcard" aria-label="New story" onClick={() => setDialog("new")}>
             <PlusIcon />

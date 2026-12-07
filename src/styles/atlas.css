@@ -365,3 +365,32 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 /* Momentum celebrations (src/ui/celebrate.ts). */
 .bigroute .stop.stamp { transform-box: fill-box; transform-origin: center; animation: stamp .55s var(--ease-spring); }
 .bigroute .route-off { fill: none; stroke: var(--route); stroke-width: 2.5; stroke-dasharray: 2 6; stroke-linecap: round; }
+
+/* Momentum on the gallery: Within reach, this week, welcome back. */
+.momentum { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-bottom: 18px; }
+@media (max-width: 900px) { .momentum { grid-template-columns: 1fr; } }
+.reach, .week, .welcome-back { padding: 14px 16px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); }
+.reach h2, .week h2 { margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); }
+.reach ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.reach button { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 7px 8px; border: 0; border-radius: 6px; background: none; text-align: left; color: var(--ink); cursor: pointer; }
+.reach button:hover { background: var(--route-soft); }
+.reach button svg { flex: none; margin-top: 2px; color: var(--route); }
+.reach b { display: block; font-weight: 600; }
+.reach em { display: block; font-style: normal; font-size: 14px; color: var(--route); }
+.week .big { margin: 0 0 4px; font: 600 22px/1.2 var(--story); }
+.week ul { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 6px; padding: 0; list-style: none; color: var(--ink2); }
+.week p { margin: 0 0 4px; }
+.week .habit { margin-top: 8px; font-weight: 600; color: var(--sea-d); }
+.welcome-back { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-bottom: 14px; border-color: var(--sea); }
+.welcome-back p { margin: 0; }
+.welcome-back ul { flex-basis: 100%; margin: 0; padding-left: 18px; color: var(--ink2); }
+.welcome-back .btn { margin-left: auto; }
+
+/* Progress on the cards. */
+.pcts { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 600; color: var(--ink3); }
+.t .nudge { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--route); }
+.plate .promise { position: absolute; bottom: 9px; left: 10px; padding: 1px 8px; border-radius: 3px; font-size: 12px; font-weight: 700; }
+.plate .promise.push { background: var(--route); color: #fff; }
+.plate .promise.backburner { background: rgba(255, 255, 255, .78); color: #4a5c66; }
+.tweaks .habit-row input { width: 64px; flex: none; }
+.tweaks .habit-row select { flex: 1; }
