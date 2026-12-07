@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageCount, parseFountain } from "./fountain";
+import { pageCount, pageCountOf, parseFountain } from "./fountain";
 
 const SCRIPT = `Title: Saltglass
 Credit: Written by
@@ -73,5 +73,12 @@ describe("fountain", () => {
     const page = Array.from({ length: 28 }, () => "x".repeat(50)).join("\n\n");
     expect(pageCount(page)).toBeCloseTo(1, 1);
     expect(pageCount(`${"y".repeat(122)}\n\n`.repeat(28))).toBeGreaterThan(1.4);
+  });
+});
+
+describe("pageCountOf", () => {
+  it("counts pages from parsed elements the same way pageCount does from text", () => {
+    const src = "INT. GLASSWORKS - MORNING\n\nThe furnace ticks.\n\nBRAM\nCold again.\n\nEXT. HARBOR - NIGHT\n\nSnow on the boats.\n".repeat(40);
+    expect(pageCountOf(parseFountain(src))).toBe(pageCount(src));
   });
 });

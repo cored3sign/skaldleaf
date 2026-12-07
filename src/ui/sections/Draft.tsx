@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { pageCount, parseFountain, type FountainEl } from "../../domain/fountain";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { pageCountOf, parseFountain, type FountainEl } from "../../domain/fountain";
 import { GUIDES } from "../../domain/guides";
 import { useVault } from "../../state/VaultContext";
 import { readDraft, saveDraft, saveVersion, type Project, type SceneCard } from "../../storage/project";
@@ -19,14 +19,13 @@ export function cardFor(scenes: SceneCard[], slugs: FountainEl[], k: number): Sc
 }
 
 /** Pages up to the first scene whose card says it belongs to a later act. */
-function actOnePages(src: string, scenes: SceneCard[], slugs: FountainEl[]): number {
+/** Pages before the first scene whose card is in a later act, from elements already parsed. */
+function actOnePages(els: FountainEl[], scenes: SceneCard[], slugs: FountainEl[]): number {
   const later = slugs.findIndex((_, k) => {
     const act = cardFor(scenes, slugs, k)?.act?.trim().toLowerCase();
     return !!act && !["1", "i", "one", "act 1", "act one"].includes(act);
   });
-  if (later < 0) return pageCount(src);
-  const offset = src.replace(/\r\n?/g, "\n").split("\n").slice(0, slugs[later].line).join("\n").length;
-  return pageCount(src.slice(0, offset));
+  return pageCountOf(later < 0 ? els : els.filter((e) => e.line < slugs[later].line));
 }
 
 export function Draft({ project, reload }: { project: Project; reload: () => Promise<void> }) {
@@ -55,10 +54,12 @@ function FountainDraft({ project, reload }: { project: Project; reload: () => Pr
   const preview = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
 
-  const els = useMemo(() => parseFountain(text), [text]);
+  // The page preview and budget follow a deferred copy of the text, so typing stays responsive on a long draft.
+  const shownText = useDeferredValue(text);
+  const els = useMemo(() => parseFountain(shownText), [shownText]);
   const slugs = useMemo(() => els.filter((e) => e.t === "slug"), [els]);
   const budget = BUDGET[story.form] ?? 25;
-  const pages = actOnePages(text, project.scenes, slugs);
+  const pages = useMemo(() => actOnePages(els, project.scenes, slugs), [els, project.scenes, slugs]);
 
   const flush = useCallback(async () => {
     if (timer.current) clearTimeout(timer.current);

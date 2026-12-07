@@ -70,6 +70,10 @@ const SPACE_BEFORE: Record<FountainKind, number> = { slug: 1, act: 1, chr: 1, pa
 
 /** Estimated pages: each element's wrapped lines plus the blank lines between them, at 56 lines a page. */
 export function pageCount(src: string): number {
-  const lines = parseFountain(src).reduce((n, e) => n + SPACE_BEFORE[e.t] + Math.max(1, Math.ceil(e.s.length / WIDTH[e.t])), 0);
-  return lines / 56;
+  return pageCountOf(parseFountain(src));
+}
+
+/** Pages for elements already parsed, so a caller holding them doesn't parse the draft again. */
+export function pageCountOf(els: readonly FountainEl[]): number {
+  return els.reduce((n, e) => n + SPACE_BEFORE[e.t] + Math.max(1, Math.ceil(e.s.length / WIDTH[e.t])), 0) / 56;
 }
