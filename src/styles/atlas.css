@@ -336,7 +336,7 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 .imported .md { margin-top: 10px; }
 
 /* Toast and tweaks */
-.toast { position: fixed; left: 50%; bottom: 26px; z-index: 40; display: flex; gap: 10px; align-items: center; padding: 11px 18px; border-radius: 8px; background: #1b2b34; color: #fff; font-weight: 600; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .5); transform: translate(-50%, 160%); transition: transform .5s var(--ease-spring); pointer-events: none; }
+.toast { position: fixed; left: 50%; bottom: 26px; z-index: 40; display: flex; gap: 10px; align-items: center; padding: 11px 18px; border-radius: 8px; background: #1b2b34; color: #fff; font-weight: 600; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .5); transform: translate(-50%, calc(100% + 60px)); transition: transform .5s var(--ease-spring); pointer-events: none; }
 .toast.show { transform: translate(-50%, 0); }
 .toast svg { width: 18px; height: 18px; }
 .tweaks { position: fixed; right: 18px; bottom: 18px; z-index: 30; }
