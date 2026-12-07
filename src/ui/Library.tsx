@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { useVault } from "../state/VaultContext";
-import { LIBRARY_KINDS, loadLibrary, pullIntoStory, saveLibraryItem, type LibraryItem, type LibraryKind } from "../storage/library";
+import { LIBRARY_KINDS, loadLibrary, pullIntoStory, renameLibraryRefs, saveLibraryItem, type LibraryItem, type LibraryKind } from "../storage/library";
 import { renderSection, type Row } from "../storage/sections";
 import { detail } from "./sections/EditBlock";
 import { useToast } from "./Toast";
@@ -51,7 +51,13 @@ export function Library() {
   const save = async (e: Editing, title: string, text: string, page: Row[], beneath: Row[]) => {
     if (!fs || !config) return;
     try {
-      await saveLibraryItem(fs, config.layout, e.kind, e.item ? e.item.index : null, renderSection({ title: title.trim().replace(/\r?\n/g, " "), meta: e.item?.meta, text, page, beneath }));
+      const name = title.trim().replace(/\r?\n/g, " ");
+      await saveLibraryItem(fs, config.layout, e.kind, e.item ? e.item.index : null, renderSection({ title: name, meta: e.item?.meta, text, page, beneath }));
+      if (e.item && e.item.title !== name) {
+        // Links name the item by title, so a rename carries every linked copy along with it.
+        const n = await renameLibraryRefs(fs, config.layout, stories, e.item, name);
+        toast(n ? `Renamed to ${name}. ${n} linked ${n === 1 ? "copy follows" : "copies follow"} the new name.` : `Renamed to ${name}.`, "chain");
+      }
       setEditing(null);
       setError("");
       await load();
@@ -67,7 +73,7 @@ export function Library() {
       await pullIntoStory(fs, config.layout, item, story);
       setError("");
       await load();
-      toast(`Pulled ${item.title} into ${story.title}.`, "chain");
+      toast(item.kind === "Characters" ? `Pulled ${item.title} into ${story.title}.` : `Copied ${item.title} into ${story.title}.`, "chain");
     } catch (err) {
       setError(`Skaldleaf couldn't pull ${item.title} into ${story.title}. ${detail(err)}`);
     }
@@ -77,7 +83,7 @@ export function Library() {
     <div className="wrap">
       <div className="ghead">
         <h1>Library</h1>
-        <p>Reusable characters, plot devices, scenes, and lines. Pull one into a story linked, override details there, or detach it as a one-off.</p>
+        <p>Reusable characters, plot devices, scenes, and lines. A character you pull into a story stays linked: override details there, or detach it as a one-off. Plot devices, scenes and lines arrive as copies to make your own.</p>
       </div>
       {error && (
         <p className="error" role="alert">

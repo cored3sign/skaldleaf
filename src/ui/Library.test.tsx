@@ -71,4 +71,29 @@ describe("library view", () => {
     await vi.waitFor(() => expect(fs.files["Library/Characters.md"]).toContain("- **Look:** Grey coat\n- **Voice:** Clipped\n"));
     expect(fs.files["Library/Characters.md"]).toContain("- role: Antagonist\n");
   });
+
+  it("renaming an item keeps the stories that use it linked", async () => {
+    const { fs, user } = renderLibrary();
+    const item = await screen.findByRole("article", { name: "The Smiling Auditor" });
+    await user.click(within(item).getByRole("button", { name: "Edit The Smiling Auditor" }));
+    const title = screen.getByLabelText("Title");
+    await user.clear(title);
+    await user.type(title, "The Grinning Auditor");
+    await user.click(screen.getByRole("button", { name: "Save to library" }));
+    const renamed = await screen.findByRole("article", { name: "The Grinning Auditor" });
+    expect(await within(renamed).findByText("Used in 1 story")).toBeInTheDocument();
+    expect(fs.files["Stories/The Lighthouse Ledger/Characters.md"]).toBe(USES.replace("#The Smiling Auditor", "#The Grinning Auditor"));
+    expect(screen.getByRole("status")).toHaveTextContent("Renamed to The Grinning Auditor. 1 linked copy follows the new name.");
+  });
+
+  it("says a scene arrives as a copy", async () => {
+    const SCENES = "---\nskaldleaf: library\nkind: Scenes\n---\n## The stairwell argument\n\nTwo people, one exit.\n";
+    const { fs, user } = renderLibrary({ "Library/Scenes.md": SCENES });
+    const item = await screen.findByRole("article", { name: "The stairwell argument" });
+    await user.click(within(item).getByRole("button", { name: "Pull into a story" }));
+    await user.selectOptions(within(item).getByLabelText("Story"), "Saltglass");
+    await user.click(within(item).getByRole("button", { name: "Pull" }));
+    await vi.waitFor(() => expect(fs.files["Stories/Saltglass/Scenes.md"]).toContain("## The stairwell argument"));
+    expect(screen.getByRole("status")).toHaveTextContent("Copied The stairwell argument into Saltglass.");
+  });
 });

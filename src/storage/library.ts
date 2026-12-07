@@ -173,6 +173,29 @@ export async function pullIntoStory(fs: VaultFs, layout: Layout, item: LibraryIt
   }
 }
 
+/** Points every story's link to `item` at its new title, changing only the `instance_of` lines; returns how many changed. */
+export async function renameLibraryRefs(fs: VaultFs, layout: Layout, stories: Story[], item: Pick<LibraryItem, "kind" | "title">, newTitle: string): Promise<number> {
+  const to = refOf({ kind: item.kind, title: newTitle.trim() });
+  let n = 0;
+  for (const story of stories) {
+    for (const kind of ["characters", "scenes", "plotlines"] as const) {
+      const path = resolvePath(layout, kind, { story: story.key });
+      const text = await readIf(fs, path);
+      if (text === null) continue;
+      let changed = 0;
+      const out = text.replace(/^(- instance_of:[ \t]*)(.*?)([ \t]*)(\r?)$/gm, (line, lead: string, ref: string, space: string, cr: string) => {
+        const r = parseRef(ref);
+        if (!r || r.kind !== lc(item.kind) || r.title !== lc(item.title)) return line;
+        changed++;
+        return `${lead}${to}${space}${cr}`;
+      });
+      if (changed) await fs.write(path, out);
+      n += changed;
+    }
+  }
+  return n;
+}
+
 /** Writes one library item; `index` null adds it, creating the kind's file on first use. */
 export async function saveLibraryItem(fs: VaultFs, layout: Layout, kind: LibraryKind, index: number | null, section: string): Promise<void> {
   const path = libraryPath(layout, kind);
