@@ -92,6 +92,7 @@ Patterns are relative to the vault root. They can use `{story}` and `{universe}`
 | Exports (PDF, FDX) | `Stories/{story}/Exports/` | `Exports/{story}/` |
 | Library | `Library/` | `Library/` |
 | Universes | `Universes/{universe}.md` | `Universes/{universe}.md` |
+| Logbook | `Logbook.md` | `Logbook.md` |
 
 The setup screen validates every pattern as you type. A pattern must:
 - stay inside the vault: not absolute, and no `..`
@@ -192,8 +193,9 @@ The prototype demonstrates all of this with invented sample stories.
    - Versions, project notes, and submissions.
 3. **Library and instancing:** linked, overridden, and detached instances, with notes. Done in the Story Atlas release.
 4. **Universes:** the canon map and cross-story links. Done in the Story Atlas release.
-5. **Books and games:** manuscript tooling, a narrative design doc, and branching scripts.
-6. **Export:** PDF, FDX, query package, and pitch deck.
+5. **Momentum:** a logbook of wins, celebrations in proportion, credit for outside work, suggested tasks, Within reach, goals, pitch readiness, a promise rating, and an opt-in second opinion. See `docs/superpowers/specs/2026-12-06-momentum-design.md`.
+6. **Books and games:** manuscript tooling, a narrative design doc, and branching scripts.
+7. **Export:** PDF, FDX, query package, and pitch deck.
 
 ## 10. Open questions
 

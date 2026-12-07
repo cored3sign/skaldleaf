@@ -34,10 +34,12 @@ The name joins *skald*, the Norse court poet who carried a people's stories, wit
 - **The world beneath.** Every character and scene has two layers: what's on the page, and what lies beneath it, such as motive, backstory, and why the scene matters.
 - **Its own vault, laid out your way.** Skaldleaf creates a self-contained vault of Markdown and Fountain files. Before any file is written, you choose its folder layout and where drafts, assets, and exports go. Each story stays compact (a handful of notes, created only when you use them), and the vault opens as-is in [Obsidian](https://obsidian.md). There's no account and no cloud, and you keep every file.
 - **Import what you already have.** Bring in Markdown, Fountain, or text files from anywhere. The originals are never moved or changed.
+- **Progress you can see.** Skaldleaf keeps a logbook of your wins in the vault (`Logbook.md`) and celebrates them in proportion: a ticked task, a finished stage, a submission sent. It credits work you did in other apps, suggests tasks that already look done (you confirm them), and shows the stories within reach of their next milestone, with percentages and an "Almost there!" nudge. Goals are optional and there are no streaks.
+- **Which ideas to push.** A pitch-readiness checklist per story, a promise rating (push, develop or back burner) that you set, and an optional second opinion from Claude using your own API key. It's off by default, the key stays in the macOS Keychain, and nothing is sent until you've seen exactly what will go and confirmed.
 
 ### Views
 
-- **Stories:** the gallery, with each story's grid reference, progress, and an In development filter.
+- **Stories:** the gallery, with each story's grid reference, stage and project percentages, the Within reach shelf, this week on the map, and In development and Worth pushing filters.
 - **A story:** overview (logline, synopsis, landmarks), story bible, characters, plotlines, scenes, draft, versions, project notes, pipeline checklist, and submissions. Mark a stage surveyed when its work is done.
 - **Library:** reusable characters, plot devices, scenes, and dialogue, with where each is used and a way to pull it into a story.
 - **Universes:** a sea chart of the stories a universe joins, with roads to the canon they share.

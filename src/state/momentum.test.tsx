@@ -43,11 +43,14 @@ const pages = (n: number) => Array.from({ length: n }, (_, i) => `INT. HARBOR OF
 
 describe("momentum", () => {
   it("takes a baseline on first open and credits nothing", async () => {
-    const fs = new MemoryFs(sampleWorld());
+    const files = sampleWorld();
+    const fs = new MemoryFs(files);
     mount(fs);
     await screen.findByText("ready");
     expect(screen.getByTestId("welcome")).toHaveTextContent("first visit");
-    expect(await fs.exists("Logbook.md")).toBe(false);
+    expect(fs.writes).not.toContain("Logbook.md");
+    expect(fs.files["Logbook.md"]).toBe(files["Logbook.md"]);
+    expect(api.log).toHaveLength(7);
     expect(storeData.get("snapshots")).toHaveProperty("Harbor Stories");
   });
 

@@ -231,5 +231,22 @@ The night every lamp on the coast went out, remembered differently in each story
 A place drawn with care can never be entirely lost.
 `,
   });
+  files["Logbook.md"] = `---
+skaldleaf: logbook
+---
+
+## Week of 2026-11-30
+
+- 2026-12-04 · The Lighthouse Ledger · Stage done: Characters & theme
+- 2026-12-03 · Saltglass · 6 new draft pages (written outside Skaldleaf)
+- 2026-12-02 · Saltglass · Sent: Harbor Lights Fellowship
+- 2026-12-01 · Lanternfall · Task done: Write the high concept
+
+## Week of 2026-11-23
+
+- 2026-11-27 · The Lighthouse Ledger · New character: Abel
+- 2026-11-25 · The Lighthouse Ledger · 340 new words
+- 2026-11-24 · Lanternfall · New scene card: The first lamp
+`;
   return files;
 }
