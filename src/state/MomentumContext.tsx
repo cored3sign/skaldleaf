@@ -81,18 +81,34 @@ export function MomentumProvider({ children }: { children: ReactNode }) {
   const [habit, setHabitState] = useState<Habit | null>(null);
   const [lastWin, setLastWin] = useState<MomentumValue["lastWin"]>(null);
   const seen = useRef<string | null>(null);
+  // The vault whose first-open credit is still owed: kept until a load finishes, so a refresh mid-load can't skip it.
+  const owed = useRef<string | null>(null);
   const run = useRef(0);
+  // Logbook writes read, change and write the file, so they go one at a time.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const append = useCallback(
+    (entries: LogEntry[]) => {
+      if (!fs || !config) return Promise.resolve();
+      const job = queue.current.then(() => writeWins(fs, config.layout, entries));
+      queue.current = job.catch(() => {});
+      return job;
+    },
+    [fs, config],
+  );
 
   useEffect(() => {
     if (status !== "open" || !fs || !config || !path || !listed) {
       seen.current = null;
+      owed.current = null;
       setLoaded({ facts: {}, suggested: {}, deadlines: {}, ready: false });
       setLog([]);
       setWelcome(null);
       return;
     }
-    const first = seen.current !== path;
-    seen.current = path;
+    if (seen.current !== path) {
+      seen.current = path;
+      owed.current = path;
+    }
     const mine = ++run.current;
     const vault = path;
     (async () => {
@@ -115,10 +131,11 @@ export function MomentumProvider({ children }: { children: ReactNode }) {
         if (mine !== run.current) return;
       }
       const next = takeSnapshot(stories, out.facts);
-      if (first) {
+      if (owed.current === vault) {
+        owed.current = null;
         const prev = await loadSnapshot(vault);
         const credit = outsideCredit(prev, next, now);
-        await writeWins(fs, config.layout, credit).catch(() => {});
+        await append(credit).catch(() => {});
         setWelcome(prev ? credit : null);
         setHabitState(await loadHabit(vault));
       }
@@ -128,20 +145,20 @@ export function MomentumProvider({ children }: { children: ReactNode }) {
       setLog(entries);
       setLoaded({ ...out, ready: true });
     })();
-  }, [status, fs, config, path, stories, listed]);
+  }, [status, fs, config, path, stories, listed, append]);
 
   const record = useCallback(
     async (wins: Win[]) => {
       if (!fs || !config || wins.length === 0) return;
       const date = today();
       const entries = wins.map((w) => ({ date, story: w.story, text: w.text }));
-      await writeWins(fs, config.layout, entries);
+      await append(entries);
       setLog((l) => [...[...entries].reverse(), ...l]);
       const top = wins.reduce((a, b) => (SIZE[b.size] > SIZE[a.size] ? b : a));
       toast(top.toast ?? top.text, top.size === "small" ? "check" : "flag");
       setLastWin((w) => ({ win: top, n: (w?.n ?? 0) + 1 }));
     },
-    [fs, config, toast],
+    [fs, config, toast, append],
   );
 
   const setHabit = useCallback(

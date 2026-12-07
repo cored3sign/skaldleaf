@@ -105,4 +105,40 @@ describe("momentum", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Logline done.");
     expect(api.lastWin?.win.text).toBe("Task done: Write the logline");
   });
+
+  it("still credits outside work when the window regains focus during the first load", async () => {
+    const files = sampleWorld();
+    const first = mount(new MemoryFs(files));
+    await screen.findByText("ready");
+    first.unmount();
+    files["Stories/Saltglass/Scenes.md"] = "---\nskaldleaf: scenes\nstory: Saltglass\n---\n## Thaw\n\n## Frost\n";
+    const fs = new MemoryFs(files);
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const read = fs.read.bind(fs);
+    let held = true;
+    fs.read = async (p: string) => {
+      if (held && p.endsWith("Notes.md")) await gate;
+      return read(p);
+    };
+    mount(fs);
+    await waitFor(() => expect(screen.getByText("loading")).toBeInTheDocument());
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    held = false;
+    release();
+    await waitFor(() => expect(screen.getByTestId("welcome")).toHaveTextContent("Saltglass: 2 new scene cards (written outside Skaldleaf)"));
+    expect(fs.files["Logbook.md"]).toContain("· Saltglass · 2 new scene cards (written outside Skaldleaf)");
+  });
+
+  it("keeps every line when two wins are recorded at once", async () => {
+    const fs = new MemoryFs(sampleWorld());
+    mount(fs);
+    await screen.findByText("ready");
+    await act(() => Promise.all([api.record([{ size: "small", story: "Saltglass", text: "New character: Ines" }]), api.record([{ size: "small", story: "Lanternfall", text: "New scene card: The bell" }])]).then(() => {}));
+    expect(fs.files["Logbook.md"]).toContain("· Saltglass · New character: Ines");
+    expect(fs.files["Logbook.md"]).toContain("· Lanternfall · New scene card: The bell");
+  });
 });
