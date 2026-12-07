@@ -405,3 +405,12 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 .phead .goalform .field { width: auto; padding: 4px 8px; }
 .looks-done { display: flex; gap: 10px; align-items: center; margin: 6px 0 10px; padding: 6px 10px; border-radius: 6px; background: var(--route-soft); font-weight: 600; }
 .deadline-steps ol { flex-basis: 100%; margin: 0; padding-left: 22px; }
+
+/* Idea strength on the Overview. */
+.readiness, .promise-box { margin-top: 22px; }
+.readiness ul { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+.readiness li { display: grid; grid-template-columns: 20px 1fr; column-gap: 6px; }
+.readiness li::before { content: "○"; color: var(--ink3); }
+.readiness li.ok::before { content: "✓"; color: var(--sea-d); font-weight: 700; }
+.readiness li span { grid-column: 2; font-size: 14px; color: var(--ink2); }
+.promise-box .status-seg { margin: 6px 0; }

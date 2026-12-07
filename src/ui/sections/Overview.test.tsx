@@ -75,4 +75,28 @@ describe("overview and bible", () => {
     expect(await screen.findByText("Two furnaces, one fuel.")).toBeInTheDocument();
     expect(fs.files["Stories/Saltglass/Bible.md"]).toContain("## World\n\nTwo furnaces, one fuel.\n\n## Theme\n\nTrust.\n");
   });
+
+  describe("idea strength", () => {
+    it("shows pitch readiness and says it isn't a verdict on quality", async () => {
+      renderShell();
+      const box = await screen.findByRole("region", { name: /^Pitch-ready/ });
+      expect(box).toHaveTextContent("Pitch-ready: 1 of 7");
+      expect(box).toHaveTextContent("This checks what readers expect to see, not how good the story is.");
+      expect(box).toHaveTextContent("Write a synopsis of at least 150 words, ending included.");
+    });
+
+    it("lets the writer rate the idea, replacing Claude's rating", async () => {
+      const files = sampleFiles();
+      files[SALTGLASS] = files[SALTGLASS].replace("created:", "promise: develop\npromise_by: Claude\npromise_on: 2026-12-06\ncreated:");
+      const { fs, user } = renderShell(files);
+      const box = await screen.findByRole("region", { name: "Promise" });
+      expect(box).toHaveTextContent("Rated by Claude on 2026-12-06. Feedback, not a forecast. Your choice replaces it.");
+      expect(screen.getByRole("button", { name: "Develop" })).toHaveAttribute("aria-pressed", "true");
+      await user.click(screen.getByRole("button", { name: "Push" }));
+      await vi.waitFor(() => expect(fs.files[SALTGLASS]).toContain("promise: push\npromise_by: writer\n"));
+      expect(await screen.findByText("Your rating.")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Clear rating" }));
+      await vi.waitFor(() => expect(fs.files[SALTGLASS]).not.toContain("promise"));
+    });
+  });
 });

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { factsOf } from "../../domain/facts";
 import { FORMAT_LABELS } from "../../domain/pipeline";
-import type { Story } from "../../domain/types";
+import { readiness } from "../../domain/readiness";
+import type { PromiseRating, Story } from "../../domain/types";
 import { useVault } from "../../state/VaultContext";
 import { saveOverviewSection, type Project } from "../../storage/project";
-import { setLogline } from "../../storage/stories";
+import { setLogline, setPromise } from "../../storage/stories";
 import { FlagIcon } from "../Icons";
 import { Markdown } from "../Markdown";
 import { detail, EditBlock } from "./EditBlock";
@@ -69,6 +71,9 @@ export function Overview({ story, project, reload }: { story: Story; project: Pr
         <p className="sub">No landmarks yet: the big scenes the story is building toward.</p>
       )}
 
+      <Readiness story={story} project={project} />
+      <PromiseControl story={story} />
+
       {story.importedFrom && <p className="sub imported-from">{`Imported from ${story.importedFrom}`}</p>}
       {project.imported.trim() && (
         <details className="imported">
@@ -127,5 +132,79 @@ function Logline({ story }: { story: Story }) {
         </p>
       )}
     </>
+  );
+}
+
+function Readiness({ story, project }: { story: Story; project: Project }) {
+  const items = readiness(story, factsOf(project));
+  const ok = items.filter((i) => i.ok).length;
+  const title = `Pitch-ready: ${ok} of ${items.length}`;
+  return (
+    <section className="readiness" aria-label={title}>
+      <h3>{title}</h3>
+      <p className="sub">This checks what readers expect to see, not how good the story is.</p>
+      <ul>
+        {items.map((i) => (
+          <li key={i.label} className={i.ok ? "ok" : undefined}>
+            <b>{i.label}</b>
+            {!i.ok && <span>{i.next}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const RATINGS: [PromiseRating, string][] = [
+  ["push", "Push"],
+  ["develop", "Develop"],
+  ["backburner", "Back burner"],
+];
+
+function PromiseControl({ story }: { story: Story }) {
+  const { fs, refresh } = useVault();
+  const [error, setError] = useState("");
+  const rate = async (r: PromiseRating | null) => {
+    if (!fs) return;
+    try {
+      await setPromise(fs, story, r, "writer");
+      setError("");
+      await refresh();
+    } catch (e) {
+      setError(`Skaldleaf couldn't save the rating. ${detail(e)}`);
+    }
+  };
+  const caption = !story.promise
+    ? "How promising is this idea to you? Your rating ranks it on the Within reach shelf."
+    : story.promiseBy === "Claude"
+      ? `Rated by Claude${story.promiseOn ? ` on ${story.promiseOn}` : ""}. Feedback, not a forecast. Your choice replaces it.`
+      : "Your rating.";
+  return (
+    <section className="promise-box" aria-label="Promise">
+      <h3>Promise</h3>
+      <div className="status-seg" role="group" aria-label="Rate this idea">
+        {RATINGS.map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={story.promise === value} onClick={() => {
+            // Picking the same rating again only matters when it turns Claude's rating into the writer's own.
+            if (story.promise !== value || story.promiseBy !== "writer") void rate(value);
+          }}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="sub">
+        {caption}{" "}
+        {story.promise && (
+          <button type="button" className="linkish" onClick={() => void rate(null)}>
+            Clear rating
+          </button>
+        )}
+      </p>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }
