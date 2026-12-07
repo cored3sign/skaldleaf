@@ -90,3 +90,11 @@ describe("frontmatter", () => {
     }
   });
 });
+
+describe("removing keys", () => {
+  it("drops a key and its nested lines and keeps the rest byte for byte", () => {
+    const text = "---\r\ntitle: A # mine\r\ngoal:\r\n  stage: 3\r\n  by: 2027-03-01\r\nstage: 2\r\n---\r\nBody\r\n";
+    expect(updateFrontmatter(text, { goal: undefined })).toBe("---\r\ntitle: A # mine\r\nstage: 2\r\n---\r\nBody\r\n");
+    expect(updateFrontmatter(text, { missing: undefined })).toBe(text);
+  });
+});

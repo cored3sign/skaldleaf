@@ -69,8 +69,35 @@ function splice(parts: Parts, patch: Record<string, unknown>): string | null {
   return yaml;
 }
 
-/** Sets keys in a note's frontmatter, keeping every other key, comment, line ending, and the body as they were. */
+/** Drops top-level keys (and their indented lines) from a note's frontmatter; everything else stays byte for byte. */
+function removeKeys(text: string, keys: string[]): string {
+  const parts = split(text);
+  if (!parts || keys.length === 0) return text;
+  const lines = parts.yamlText.split(parts.eol);
+  const kept: string[] = [];
+  let dropping = false;
+  for (const line of lines) {
+    const top = /^([^\s#][^:]*):/.exec(line);
+    if (top) dropping = keys.includes(top[1].trim());
+    else if (!/^\s/.test(line) && line.trim()) dropping = false;
+    if (!dropping) kept.push(line);
+  }
+  const yaml = kept.join(parts.eol);
+  const tail = text.slice(parts.start + parts.yamlText.length);
+  return yaml ? text.slice(0, parts.start) + yaml + tail : text.slice(0, parts.start) + tail.replace(/^\r?\n/, "");
+}
+
+/**
+ * Sets keys in a note's frontmatter, keeping every other key, comment, line ending, and the body as they were.
+ * A key set to `undefined` is removed.
+ */
 export function updateFrontmatter(text: string, patch: Record<string, unknown>): string {
+  const gone = Object.keys(patch).filter((k) => patch[k] === undefined);
+  if (gone.length) {
+    text = removeKeys(text, gone);
+    patch = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+    if (Object.keys(patch).length === 0) return text;
+  }
   const parts = split(text);
   if (!parts) return stringifyNote(patch, text);
   const check = parseDocument(parts.yamlText);

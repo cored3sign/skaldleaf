@@ -1,5 +1,5 @@
 import { FORMS, isFormat, type Format } from "../domain/pipeline";
-import type { Story, StoryProblem, TaskState } from "../domain/types";
+import { PROMISES, type Goal, type PromiseRating, type Story, type StoryProblem, type TaskState } from "../domain/types";
 import { parseNote, stringifyNote, updateFrontmatter } from "./frontmatter";
 import type { VaultFs } from "./fs";
 import { overviewMatcher, PER_STORY_KINDS, resolvePath, type FileKind, type Layout } from "./layout";
@@ -9,6 +9,17 @@ const BODY = "## Synopsis\n\n## Notes\n";
 const text_ = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined);
 const readTasks = (v: unknown): Record<string, TaskState> =>
   Object.fromEntries(Object.entries(v && typeof v === "object" ? (v as Record<string, unknown>) : {}).filter((e): e is [string, TaskState] => e[1] === "doing" || e[1] === "done"));
+const DATE = /^\d{4}-\d\d-\d\d$/;
+const date_ = (v: unknown) => (typeof v === "string" && DATE.test(v.trim()) ? v.trim() : v instanceof Date && !Number.isNaN(v.getTime()) ? v.toISOString().slice(0, 10) : undefined);
+const readPromise = (v: unknown) => (PROMISES as readonly unknown[]).includes(v) ? (v as PromiseRating) : undefined;
+function readGoal(v: unknown): Goal | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const g = v as Record<string, unknown>;
+  const stage = Number(g.stage);
+  if (!Number.isInteger(stage) || stage < 1 || stage > 8) return undefined;
+  const by = date_(g.by);
+  return by ? { stage, by } : { stage };
+}
 const clampStage = (n: number) => Math.min(8, Math.max(1, Math.round(n) || 1));
 const today = () => {
   const d = new Date();
@@ -56,6 +67,11 @@ export async function listStories(fs: VaultFs, layout: Layout): Promise<{ storie
       comps: text_(d.comps),
       tasks: readTasks(d.tasks),
       path,
+      promise: readPromise(d.promise),
+      promiseBy: readPromise(d.promise) ? text_(d.promise_by) : undefined,
+      promiseOn: readPromise(d.promise) ? date_(d.promise_on) : undefined,
+      goal: readGoal(d.goal),
+      created: date_(d.created),
     });
   }
   stories.sort((a, b) => a.title.localeCompare(b.title));
@@ -120,4 +136,21 @@ export async function ensureFile(fs: VaultFs, layout: Layout, kind: FileKind, st
   const path = resolvePath(layout, kind, { story: story.key });
   if (!(await fs.exists(path))) await fs.write(path, initial, { createNew: true });
   return path;
+}
+
+/** Sets or clears the promise rating, recording who gave it and when. */
+export async function setPromise(fs: VaultFs, story: Story, rating: PromiseRating | null, by: "writer" | "Claude"): Promise<Story> {
+  if (!rating) {
+    await patch(fs, story, { promise: undefined, promise_by: undefined, promise_on: undefined });
+    return { ...story, promise: undefined, promiseBy: undefined, promiseOn: undefined };
+  }
+  const on = today();
+  await patch(fs, story, { promise: rating, promise_by: by, promise_on: on });
+  return { ...story, promise: rating, promiseBy: by, promiseOn: on };
+}
+
+export async function setGoal(fs: VaultFs, story: Story, goal: Goal | null): Promise<Story> {
+  const value = goal ? (goal.by ? { stage: goal.stage, by: goal.by } : { stage: goal.stage }) : undefined;
+  await patch(fs, story, { goal: value });
+  return { ...story, goal: value };
 }

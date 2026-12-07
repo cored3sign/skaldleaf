@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MemoryFs } from "./fs";
 import { PRESETS } from "./layout";
-import { createStory, ensureFile, listStories, setLogline, setStage } from "./stories";
+import { createStory, ensureFile, listStories, setGoal, setLogline, setPromise, setStage } from "./stories";
 import { sampleFiles } from "../test/sampleVault";
 
 const L = PRESETS.byStory;
@@ -120,5 +120,46 @@ describe("stories", () => {
     const story = await createStory(fs, PRESETS.byStory, { title: "Broken", format: "film", form: "Short" });
     expect(story.key).toBe("Broken 2");
     expect(fs.files["Stories/Broken/Broken.md"]).toBe("---\ntitle: [\n---\n");
+  });
+
+  describe("promise and goal", () => {
+    const note = (extra: string) => `---\nskaldleaf: story\ntitle: Saltglass\nformat: film\nstage: 2\nlogline: x\n${extra}custom: keep me\n---\n## Synopsis\n`;
+    const read = async (extra: string) => {
+      const fs = new MemoryFs({ "Stories/Saltglass/Saltglass.md": note(extra) });
+      return { fs, story: (await listStories(fs, L)).stories[0] };
+    };
+
+    it("reads a rating and a milestone goal", async () => {
+      const { story } = await read("promise: push\npromise_by: Claude\npromise_on: 2026-12-06\ngoal:\n  stage: 3\n  by: 2027-03-01\ncreated: 2026-11-02\n");
+      expect(story).toMatchObject({ promise: "push", promiseBy: "Claude", promiseOn: "2026-12-06", goal: { stage: 3, by: "2027-03-01" }, created: "2026-11-02" });
+    });
+
+    it("ignores a rating or goal it can't read", async () => {
+      expect((await read("promise: maybe\ngoal:\n  stage: 9\n")).story).toMatchObject({ promise: undefined, goal: undefined });
+      expect((await read("goal:\n  stage: x\n")).story.goal).toBeUndefined();
+      expect((await read("goal:\n  stage: 3\n  by: soon\n")).story.goal).toEqual({ stage: 3 });
+    });
+
+    it("setPromise writes who rated it and when, and clears all three", async () => {
+      const { fs, story } = await read("");
+      const rated = await setPromise(fs, story, "develop", "writer");
+      expect(rated).toMatchObject({ promise: "develop", promiseBy: "writer" });
+      let text = fs.files["Stories/Saltglass/Saltglass.md"];
+      expect(text).toContain("promise: develop\npromise_by: writer\npromise_on: ");
+      const cleared = await setPromise(fs, rated, null, "writer");
+      text = fs.files["Stories/Saltglass/Saltglass.md"];
+      expect(cleared.promise).toBeUndefined();
+      expect(text).not.toContain("promise");
+      expect(text).toContain("custom: keep me");
+    });
+
+    it("setGoal round-trips and clears", async () => {
+      const { fs, story } = await read("");
+      await setGoal(fs, story, { stage: 4, by: "2027-03-01" });
+      expect((await listStories(fs, L)).stories[0].goal).toEqual({ stage: 4, by: "2027-03-01" });
+      await setGoal(fs, story, null);
+      expect(fs.files["Stories/Saltglass/Saltglass.md"]).not.toContain("goal");
+      expect((await listStories(fs, L)).stories[0].goal).toBeUndefined();
+    });
   });
 });

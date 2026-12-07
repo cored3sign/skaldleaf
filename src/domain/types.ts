@@ -1,6 +1,14 @@
 import type { Format } from "./pipeline";
 
 export type TaskState = "doing" | "done";
+export type PromiseRating = "push" | "develop" | "backburner";
+export const PROMISES: readonly PromiseRating[] = ["push", "develop", "backburner"];
+export interface Goal {
+  /** Finish this stage (1–8). */
+  stage: number;
+  /** Optional target date, YYYY-MM-DD. */
+  by?: string;
+}
 
 export interface Story {
   /** Safe name used for {story} in layout patterns. */
@@ -18,6 +26,14 @@ export interface Story {
   tasks: Record<string, TaskState>;
   /** Vault-relative path of the overview note. */
   path: string;
+  /** How promising the idea is: feedback, not a forecast (frontmatter `promise`, `promise_by`, `promise_on`). */
+  promise?: PromiseRating;
+  promiseBy?: string;
+  promiseOn?: string;
+  /** A milestone goal (frontmatter `goal: { stage, by }`). */
+  goal?: Goal;
+  /** Frontmatter `created`, YYYY-MM-DD. */
+  created?: string;
 }
 
 export interface StoryProblem {
