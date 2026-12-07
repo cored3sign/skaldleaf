@@ -56,7 +56,8 @@ function splice(parts: Parts, patch: Record<string, unknown>): string | null {
     const pair = isMap(doc.contents) ? doc.contents.items.find((p) => isScalar(p.key) && p.key.value === key) : undefined;
     const src = valueSource(key, value, parts.eol);
     if (!pair) {
-      const line = `${key}: ${src}`;
+      // A block value (a nested map) starts on the next line; no trailing space after the colon.
+      const line = /^\r?\n/.test(src) ? `${key}:${src}` : `${key}: ${src}`;
       yaml = yaml ? `${yaml}${parts.eol}${line}` : line;
       continue;
     }

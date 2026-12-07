@@ -44,7 +44,7 @@ export interface ReachInput {
 
 const RANK: Record<PromiseRating | "none", number> = { push: 0, none: 1, develop: 2, backburner: 3 };
 const SOON = 14;
-const closes = (d: Deadline) => (d.days === 0 ? "closes today" : d.days === 1 ? "closes tomorrow" : `closes in ${d.days} days`);
+export const closes = (d: Pick<Deadline, "days">) => (d.days === 0 ? "closes today" : d.days === 1 ? "closes tomorrow" : `closes in ${d.days} days`);
 const tasks = (n: number) => `${n} task${n === 1 ? "" : "s"}`;
 
 export function withinReach({ stories, suggested, deadlines, log }: ReachInput): ReachItem[] {

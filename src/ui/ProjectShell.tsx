@@ -7,6 +7,7 @@ import { setStage } from "../storage/stories";
 import { Contours } from "./Contours";
 import { FORMAT_TINTS } from "./formats";
 import { animate, drawStroke, EASE_OUT, motionOK, SPRING } from "./motion";
+import { HeaderProgress } from "./HeaderProgress";
 import { NotesRail } from "./NotesRail";
 import { RouteLine } from "./RouteLine";
 import { Bible } from "./sections/Bible";
@@ -176,6 +177,15 @@ export function ProjectShell({ storyKey, onBack }: { storyKey: string; onBack: (
               </button>
             )}
           </div>
+          <HeaderProgress
+            story={story}
+            busy={busy}
+            onSurvey={() => void survey()}
+            onShow={(id) => {
+              setSection("Pipeline checklist");
+              requestAnimationFrame(() => document.getElementById(`task-${id}`)?.scrollIntoView?.({ block: "center" }));
+            }}
+          />
           {stageError && (
             <p className="error stage-error" role="alert">
               {stageError}

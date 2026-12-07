@@ -5,7 +5,7 @@ import { MomentumProvider } from "../../state/MomentumContext";
 import { VaultProvider } from "../../state/VaultContext";
 import { MemoryFs } from "../../storage/fs";
 import { today } from "../../storage/project";
-import { sampleConfig, sampleFiles } from "../../test/sampleVault";
+import { sampleConfig, sampleFiles, sampleWorld } from "../../test/sampleVault";
 import { storeData } from "../../test/tauri";
 import { Guide } from "../Guide";
 import { ProjectShell } from "../ProjectShell";
@@ -81,7 +81,9 @@ describe("submissions", () => {
     expect(rows[1]).toHaveTextContent("5 days left");
     expect(rows[2]).not.toHaveClass("soon");
     expect(rows[2]).toHaveTextContent("40 days left");
-    expect(rows[0]).toHaveTextContent("Closed");
+    // A passed deadline shows its date only: never "closed", "missed" or an overdue count.
+    expect(rows[0]).toHaveTextContent(shift(-3));
+    expect(rows[0]).not.toHaveTextContent(/closed|missed|overdue|ago/i);
   });
 
   it("adds a submission row", async () => {
@@ -118,5 +120,15 @@ describe("guide", () => {
     await vi.waitFor(() => expect(fs.files["Logbook.md"]).toContain("· The Lighthouse Ledger · Stage done: Characters & theme"));
     expect(fs.files["Logbook.md"]).toContain("· The Lighthouse Ledger · Task done: Define the world and its locations");
     expect(await screen.findByText("Characters & theme is done. Next: mark it surveyed.")).toBeInTheDocument();
+  });
+
+  it("asks the writer to confirm a task that looks done", async () => {
+    const { fs, user } = await open(/^Pipeline checklist/, sampleWorld());
+    const task = (await screen.findByRole("heading", { name: "Define genre, tone, and audience" })).closest(".task") as HTMLElement;
+    await within(task).findByText("Looks done: confirm?");
+    expect(fs.files[LEDGER]).not.toContain("genre: done");
+    await user.click(within(task).getByRole("button", { name: "Confirm" }));
+    await vi.waitFor(() => expect(fs.files[LEDGER]).toMatch(/\n  genre: done\n/));
+    await vi.waitFor(() => expect(fs.files["Logbook.md"]).toContain("Task done: Define genre, tone, and audience"));
   });
 });

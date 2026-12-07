@@ -1,6 +1,8 @@
 import { useId, useState } from "react";
 import { useVault } from "../../state/VaultContext";
-import { daysLeft } from "../../domain/dates";
+import { daysLeft, today } from "../../domain/dates";
+import { GUIDES } from "../../domain/guides";
+import { closes, openDeadlines } from "../../domain/reach";
 import { submissionWins } from "../../domain/wins";
 import { useMomentum } from "../../state/MomentumContext";
 import { saveSubmissions, type Project, type Submission } from "../../storage/project";
@@ -12,7 +14,8 @@ const TYPES = ["Contest", "Fellowship", "Lab", "Grant", "Manager", "Agent", "Pro
 const BLANK: Submission = { where: "", type: "", status: "Planning", sent: "", deadline: "", response: "", followUp: "" };
 
 
-const countdown = (n: number) => (n > 1 ? `${n} days left` : n === 1 ? "1 day left" : n === 0 ? "Due today" : `Closed ${-n} ${n === -1 ? "day" : "days"} ago`);
+// A passed deadline shows only its date: never "missed", never an overdue count.
+const countdown = (n: number) => (n > 1 ? `${n} days left` : n === 1 ? "1 day left" : "Due today");
 
 export function Submissions({ project, reload }: { project: Project; reload: () => Promise<void> }) {
   const { fs, config } = useVault();
@@ -48,6 +51,7 @@ export function Submissions({ project, reload }: { project: Project; reload: () 
           {error}
         </p>
       )}
+      <DeadlineSteps project={project} />
       {rows.length > 0 ? (
         <table className="subtable">
           <thead>
@@ -75,7 +79,7 @@ export function Submissions({ project, reload }: { project: Project; reload: () 
                   <td>{r.sent}</td>
                   <td>
                     {r.deadline}
-                    {d !== null && <span className="left">{countdown(d)}</span>}
+                    {d !== null && d >= 0 && <span className="left">{countdown(d)}</span>}
                   </td>
                   <td>{r.response}</td>
                   <td>{r.followUp}</td>
@@ -156,5 +160,32 @@ function SubForm({ initial, onSave, onCancel }: { initial: Submission; onSave: (
         </button>
       </div>
     </form>
+  );
+}
+
+/** The nearest open deadline as a few small steps: unfinished tasks from the current stage, then the send-out stages. */
+function DeadlineSteps({ project }: { project: Project }) {
+  const story = project.story;
+  const next = openDeadlines(story.key, project.submissions, today())[0];
+  if (!next) return null;
+  const stages = GUIDES[story.format].stages;
+  const seen = new Set<string>();
+  const steps = [stages[story.stage - 1], stages[6], stages[7]]
+    .flatMap((s) => s.tasks)
+    .filter((t) => story.tasks[t.id] !== "done" && !seen.has(t.id) && seen.add(t.id))
+    .slice(0, 3);
+  return (
+    <section className="nextup deadline-steps" aria-label={`Next steps for ${next.where}`}>
+      <p>
+        <b>{`${next.where} ${closes(next)}.`}</b> Small steps:
+      </p>
+      {steps.length > 0 && (
+        <ol>
+          {steps.map((t) => (
+            <li key={t.id}>{t.title}</li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }

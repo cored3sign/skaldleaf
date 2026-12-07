@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MomentumProvider } from "../state/MomentumContext";
 import { VaultProvider } from "../state/VaultContext";
@@ -155,5 +155,49 @@ describe("project shell", () => {
     expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Scenes2026-12-01Tighten the furnace scene.", "Whole project2026-11-20Winter is the clock."]);
     expect(screen.queryByRole("complementary", { name: "Project notes" })).not.toBeInTheDocument();
     expect(screen.queryByText(/arrives in a later phase/)).not.toBeInTheDocument();
+  });
+
+  describe("momentum in the header", () => {
+    const withTasks = (tasks: string[]) => {
+      const files = sampleFiles();
+      files[SALTGLASS] = files[SALTGLASS].replace("created:", `tasks:\n${tasks.map((t) => `  ${t}: done\n`).join("")}created:`);
+      return files;
+    };
+
+    it("shows the stage and project percentages", async () => {
+      renderShell("Saltglass", withTasks(["beats", "setpieces"]));
+      const head = await screen.findByRole("region", { name: "Progress" });
+      expect(head).toHaveTextContent("Stage 3 · 40%");
+      expect(head).toHaveTextContent("Project 4%");
+    });
+
+    it("names the next step and takes the writer to it", async () => {
+      const { user } = renderShell("Saltglass", withTasks(["beats", "setpieces", "treatment", "outline"]));
+      const head = await screen.findByRole("region", { name: "Progress" });
+      expect(head).toHaveTextContent("Almost there! 1 task left in Structure & treatment: Stress-test the outline.");
+      await user.click(within(head).getByRole("button", { name: "Show me" }));
+      expect(await screen.findByRole("heading", { name: "Pipeline checklist" })).toBeInTheDocument();
+    });
+
+    it("offers to survey a finished stage", async () => {
+      const { user } = renderShell("Saltglass", withTasks(["beats", "setpieces", "treatment", "outline", "stress"]));
+      const head = await screen.findByRole("region", { name: "Progress" });
+      expect(head).toHaveTextContent("Stage done! Mark it surveyed?");
+      await user.click(within(head).getByRole("button", { name: "Mark it surveyed" }));
+      expect(await screen.findByText("Stage 4 of 8: First draft")).toBeInTheDocument();
+    });
+
+    it("sets and clears a milestone goal", async () => {
+      const { fs, user } = renderShell();
+      const head = await screen.findByRole("region", { name: "Progress" });
+      await user.click(within(head).getByRole("button", { name: "Set a goal" }));
+      await user.selectOptions(within(head).getByLabelText("Finish stage"), "4");
+      await user.type(within(head).getByLabelText("By (optional)"), "2027-03-01");
+      await user.click(within(head).getByRole("button", { name: "Save goal" }));
+      await waitFor(() => expect(head).toHaveTextContent("Goal: finish stage 4 by 1 Mar 2027 · 0%"));
+      expect(fs.files[SALTGLASS]).toContain("goal:\n  stage: 4\n  by: 2027-03-01");
+      await user.click(within(head).getByRole("button", { name: "Clear goal" }));
+      await waitFor(() => expect(fs.files[SALTGLASS]).not.toContain("goal"));
+    });
   });
 });

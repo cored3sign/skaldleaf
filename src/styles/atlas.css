@@ -394,3 +394,14 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 .plate .promise.backburner { background: rgba(255, 255, 255, .78); color: #4a5c66; }
 .tweaks .habit-row input { width: 64px; flex: none; }
 .tweaks .habit-row select { flex: 1; }
+
+/* Momentum in the project header, the checklist and submissions. */
+.phead .hprogress { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; padding-bottom: 12px; font-size: 14.5px; }
+.phead .hprogress p { margin: 0; }
+.phead .hprogress .pcts { gap: 14px; font-size: 14.5px; color: var(--ink); }
+.phead .hprogress .nudge { font-weight: 600; color: #8f2a1c; }
+.phead .hprogress .linkish { color: #1b2b34; }
+.phead .goalform { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.phead .goalform .field { width: auto; padding: 4px 8px; }
+.looks-done { display: flex; gap: 10px; align-items: center; margin: 6px 0 10px; padding: 6px 10px; border-radius: 6px; background: var(--route-soft); font-weight: 600; }
+.deadline-steps ol { flex-basis: 100%; margin: 0; padding-left: 22px; }

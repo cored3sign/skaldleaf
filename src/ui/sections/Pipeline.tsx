@@ -16,7 +16,8 @@ const LABELS: [Status, string][] = [
 
 export function Pipeline({ story, onSurvey, busy }: { story: Story; onSurvey: () => Promise<void>; busy: boolean }) {
   const { fs, refresh } = useVault();
-  const { record } = useMomentum();
+  const { record, suggested } = useMomentum();
+  const looksDone = suggested[story.key] ?? [];
   const stages = GUIDES[story.format].stages;
   const [open, setOpen] = useState<number>(Math.min(story.stage, 8) - 1);
   const [error, setError] = useState("");
@@ -96,6 +97,14 @@ export function Pipeline({ story, onSurvey, busy }: { story: Story; onSurvey: ()
                   <p className="done">
                     <b>Done when:</b> {t.done}
                   </p>
+                  {status !== "done" && looksDone.includes(t.id) && (
+                    <p className="looks-done">
+                      <span>Looks done: confirm?</span>{" "}
+                      <button type="button" className="btn" onClick={() => void set(t.id, "done")}>
+                        Confirm
+                      </button>
+                    </p>
+                  )}
                   <div className="status-seg" role="group" aria-label={`Status of ${t.title}`}>
                     {LABELS.map(([value, label]) => (
                       <button key={value} type="button" aria-pressed={status === value} onClick={() => status !== value && void set(t.id, value)}>

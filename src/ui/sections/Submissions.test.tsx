@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import { today } from "../../domain/dates";
 import userEvent from "@testing-library/user-event";
 import { MomentumProvider } from "../../state/MomentumContext";
 import { VaultProvider } from "../../state/VaultContext";
@@ -14,6 +15,12 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 vi.mock("@tauri-apps/plugin-store", async () => ({ LazyStore: (await import("../../test/tauri")).MemoryStore }));
 
 beforeEach(() => storeData.clear());
+
+const shift = (days: number) => {
+  const [y, m, d] = today().split("-").map(Number);
+  const t = new Date(y, m - 1, d + days);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+};
 
 async function open(files = sampleWorld()) {
   const fs = new MemoryFs(files);
@@ -39,5 +46,25 @@ describe("submissions", () => {
     await user.click(screen.getByRole("button", { name: "Save submission" }));
     await vi.waitFor(() => expect(fs.files["Logbook.md"]).toContain("· The Lighthouse Ledger · Sent: Harbor Film Lab"));
     expect(await screen.findByText("Sent. Harbor Film Lab has The Lighthouse Ledger now.")).toBeInTheDocument();
+  });
+
+  it("turns a close deadline into small steps", async () => {
+    const files = sampleWorld();
+    const n = "Stories/The Lighthouse Ledger/Notes.md";
+    files[n] = files[n].replace("2027-03-01", shift(9));
+    await open(files);
+    const steps = await screen.findByRole("region", { name: "Next steps for Harbor Film Lab" });
+    expect(steps).toHaveTextContent("Harbor Film Lab closes in 9 days. Small steps:");
+    expect(within(steps).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Name every main character", "Write a short bio for each main character", "Map the protagonist's arc"]);
+  });
+
+  it("never shows a passed deadline", async () => {
+    const files = sampleWorld();
+    const n = "Stories/The Lighthouse Ledger/Notes.md";
+    files[n] = files[n].replace("2027-03-01", "2020-01-01");
+    await open(files);
+    await screen.findByRole("button", { name: "Edit Harbor Film Lab" });
+    expect(screen.queryByRole("region", { name: /^Next steps/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/closed|missed|overdue/i)).not.toBeInTheDocument();
   });
 });
