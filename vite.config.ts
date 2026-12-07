@@ -13,6 +13,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
-    css: false,
+    // CSS stays off in tests, except a stylesheet a test reads as text (src/styles/webkit.test.ts).
+    css: { include: [/\.css\?raw$/] },
   },
 });
