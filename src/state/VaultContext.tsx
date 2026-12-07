@@ -35,6 +35,8 @@ interface VaultInfo {
 
 interface State {
   status: VaultStatus;
+  /** The open vault's folder; momentum keys its app-side cache by it. */
+  path?: string;
   config?: VaultConfig;
   fs?: VaultFs;
   missingPath?: string;
@@ -68,15 +70,15 @@ const EMPTY = { stories: [], problems: [] };
 
 export function VaultProvider({ children, initialFs, initialConfig }: { children: ReactNode; initialFs?: VaultFs; initialConfig?: VaultConfig }) {
   const preset = !!(initialFs && initialConfig);
-  const [state, setState] = useState<State>(preset ? { status: "open", fs: initialFs, config: initialConfig, ...EMPTY } : { status: "loading", ...EMPTY });
+  const [state, setState] = useState<State>(preset ? { status: "open", path: initialConfig?.name, fs: initialFs, config: initialConfig, ...EMPTY } : { status: "loading", ...EMPTY });
   const [recent, setRecent] = useState<string[]>([]);
   const launched = useRef(false);
 
   const syncRecent = useCallback(async () => setRecent(await loadRecent()), []);
 
-  const show = useCallback(async (fs: VaultFs, config: VaultConfig) => {
+  const show = useCallback(async (fs: VaultFs, config: VaultConfig, path: string) => {
     const { stories, problems } = await listStories(fs, config.layout);
-    setState({ status: "open", fs, config, stories, problems });
+    setState({ status: "open", path, fs, config, stories, problems });
   }, []);
 
   const openPath = useCallback(
@@ -103,9 +105,9 @@ export function VaultProvider({ children, initialFs, initialConfig }: { children
       await addRecent(info.path);
       await syncRecent();
       try {
-        await show(fs, config);
+        await show(fs, config, info.path);
       } catch (e) {
-        setState({ status: "open", fs, config, ...EMPTY, error: messageFor(e) });
+        setState({ status: "open", path: info.path, fs, config, ...EMPTY, error: messageFor(e) });
       }
       return true;
     },
@@ -113,7 +115,7 @@ export function VaultProvider({ children, initialFs, initialConfig }: { children
   );
 
   useEffect(() => {
-    if (preset && initialFs && initialConfig) void show(initialFs, initialConfig);
+    if (preset && initialFs && initialConfig) void show(initialFs, initialConfig, initialConfig.name);
     // Runs once: the preset vault is fixed for the provider's lifetime.
   }, []);
 
@@ -129,8 +131,8 @@ export function VaultProvider({ children, initialFs, initialConfig }: { children
 
   const refresh = useCallback(async () => {
     if (state.status !== "open" || !state.fs || !state.config) return;
-    await show(state.fs, state.config).catch((e) => setState((s) => ({ ...s, error: messageFor(e) })));
-  }, [state.status, state.fs, state.config, show]);
+    await show(state.fs, state.config, state.path ?? state.config.name).catch((e) => setState((s) => ({ ...s, error: messageFor(e) })));
+  }, [state.status, state.fs, state.config, state.path, show]);
 
   useEffect(() => {
     if (state.status !== "open") return;
@@ -156,7 +158,7 @@ export function VaultProvider({ children, initialFs, initialConfig }: { children
         if (obsidian) await fs.write(".obsidian/app.json", `${JSON.stringify({ showUnsupportedFiles: true }, null, 2)}\n`, { createNew: true });
         await addRecent(info.path);
         await syncRecent();
-        setState({ status: "open", fs, config, ...EMPTY });
+        setState({ status: "open", path: info.path, fs, config, ...EMPTY });
       } catch (e) {
         setState((s) => ({ ...s, error: messageFor(e) }));
       }
