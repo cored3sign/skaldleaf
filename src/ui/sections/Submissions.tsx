@@ -112,7 +112,7 @@ export function Submissions({ project, reload }: { project: Project; reload: () 
 function SubForm({ initial, onSave, onCancel }: { initial: Submission; onSave: (s: Submission) => Promise<void>; onCancel: () => void }) {
   const id = useId();
   const [s, setS] = useState(initial);
-  const input = (key: keyof Submission, label: string, type = "text", list?: string) => (
+  const input = (key: Exclude<keyof Submission, "extra">, label: string, type = "text", list?: string) => (
     <div className="ffield">
       <label className="lbl" htmlFor={`${id}-${key}`}>
         {label}

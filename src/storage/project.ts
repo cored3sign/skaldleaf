@@ -59,6 +59,8 @@ export interface Submission {
   deadline: string;
   response: string;
   followUp: string;
+  /** Columns Skaldleaf doesn't know, by header, kept on save. */
+  extra?: Record<string, string>;
 }
 export interface VersionInfo {
   n: number;
@@ -128,18 +130,39 @@ function parseNotes(text: string): ProjectNote[] {
   return notes;
 }
 
-const SUB_FIELDS: (keyof Submission)[] = ["where", "type", "status", "sent", "deadline", "response", "followUp"];
-const SUB_HEAD = "| Where | Type | Status | Sent | Deadline | Response | Follow-up |";
+type SubField = Exclude<keyof Submission, "extra">;
+const SUB_FIELDS: SubField[] = ["where", "type", "status", "sent", "deadline", "response", "followUp"];
+const SUB_LABELS = ["Where", "Type", "Status", "Sent", "Deadline", "Response", "Follow-up"];
+const fieldOf = (header: string): SubField | undefined => {
+  const h = header.toLowerCase().replace(/[^a-z]/g, "");
+  return SUB_FIELDS.find((f) => f.toLowerCase() === h);
+};
 const cells = (line: string) => line.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
+const SEP = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
+/** The first Markdown table in `lines` (outer pipes optional): its line range and headers. */
+function findTable(lines: string[]): { start: number; end: number; headers: string[] } | null {
+  for (let i = 0; i + 1 < lines.length; i++) {
+    if (!lines[i].includes("|") || !SEP.test(lines[i + 1])) continue;
+    let end = i + 2;
+    while (end < lines.length && lines[end].trim() && lines[end].includes("|")) end++;
+    return { start: i, end, headers: cells(lines[i]) };
+  }
+  return null;
+}
 function parseSubmissions(text: string): Submission[] {
-  return text
-    .split("\n")
-    .filter((l) => l.trim().startsWith("|"))
-    .slice(2)
-    .map((l) => {
-      const c = cells(l);
-      return Object.fromEntries(SUB_FIELDS.map((f, i) => [f, c[i] ?? ""])) as unknown as Submission;
+  const lines = text.split("\n");
+  const t = findTable(lines);
+  if (!t) return [];
+  return lines.slice(t.start + 2, t.end).map((l) => {
+    const c = cells(l);
+    const row = Object.fromEntries(SUB_FIELDS.map((f) => [f, ""])) as unknown as Submission;
+    t.headers.forEach((h, i) => {
+      const f = fieldOf(h);
+      if (f) row[f] = c[i] ?? "";
+      else if (h) row.extra = { ...row.extra, [h]: c[i] ?? "" };
     });
+    return row;
+  });
 }
 const cell = (v: string) => v.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
 
@@ -309,8 +332,26 @@ export async function addNote(fs: VaultFs, layout: Layout, story: Story, note: O
 }
 
 export async function saveSubmissions(fs: VaultFs, layout: Layout, story: Story, rows: Submission[]): Promise<void> {
-  const table = [SUB_HEAD, `|${" --- |".repeat(SUB_FIELDS.length)}`, ...rows.map((r) => `| ${SUB_FIELDS.map((f) => cell(r[f])).join(" | ")} |`)].join("\n");
-  await editSide(fs, layout, story, "notes", (body) => setNamed(body, "Submissions", table, "Project notes"));
+  await editSide(fs, layout, story, "notes", (body) => {
+    // Only the table changes: text around it, the writer's column order and unknown columns stay.
+    const sections = parseSections(body).sections;
+    const i = find(sections, "Submissions");
+    const current = i < 0 ? "" : raw(body, sections[i]);
+    const lines = current ? current.split("\n") : [];
+    const t = findTable(lines);
+    const headers = t ? [...t.headers] : [...SUB_LABELS];
+    SUB_FIELDS.forEach((f, k) => {
+      if (!headers.some((h) => fieldOf(h) === f)) headers.push(SUB_LABELS[k]);
+    });
+    for (const r of rows) for (const h of Object.keys(r.extra ?? {})) if (!headers.includes(h)) headers.push(h);
+    const value = (r: Submission, h: string) => {
+      const f = fieldOf(h);
+      return cell(f ? r[f] : (r.extra?.[h] ?? ""));
+    };
+    const table = [`| ${headers.join(" | ")} |`, `|${" --- |".repeat(headers.length)}`, ...rows.map((r) => `| ${headers.map((h) => value(r, h)).join(" | ")} |`)];
+    const content = t ? [...lines.slice(0, t.start), ...table, ...lines.slice(t.end)].join("\n") : [current, table.join("\n")].filter(Boolean).join("\n\n");
+    return setNamed(body, "Submissions", content, "Project notes");
+  });
 }
 
 /** The draft as it is on disk now; null when there isn't one yet. */

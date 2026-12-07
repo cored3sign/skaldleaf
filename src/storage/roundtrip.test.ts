@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { sampleConfig, sampleFiles } from "../test/sampleVault";
 import { MemoryFs } from "./fs";
 import { readLibrary, saveLibraryItem } from "./library";
-import { loadProject, renderCharacter, renderPlotline, renderScene, saveSection } from "./project";
+import { loadProject, renderCharacter, renderPlotline, renderScene, saveSection, saveSubmissions } from "./project";
 import { parseSections, renderSection } from "./sections";
 import { listStories } from "./stories";
 import { loadUniverses, saveEntry } from "./universes";
@@ -97,5 +97,29 @@ describe("landmarks written by hand", () => {
     const p = await loadProject(fs, L, story);
     expect(p.landmarks).toEqual(["The storm", "The ledger burns"]);
     expect(p.landmarksText).toBe("The big ones:\n\n* The storm\n1. The ledger burns");
+  });
+});
+
+describe("submissions written by hand", () => {
+  const NOTES = (table: string) => `${head("notes")}## Project notes\n\n## Submissions\n\nFees come out of the travel budget.\n\n${table}\n\nAsk Ivo about the second round.\n`;
+
+  it("maps columns by name, keeps extra columns and the text around the table", async () => {
+    const table = "| Where | Fee | Deadline | Status |\n| --- | --- | --- | --- |\n| Harbor Lights Fellowship | $40 | 2026-11-15 | drafting |";
+    const { fs, story } = await setup({ [`${DIR}/Notes.md`]: NOTES(table) });
+    const [row] = (await loadProject(fs, L, story)).submissions;
+    expect(row).toMatchObject({ where: "Harbor Lights Fellowship", deadline: "2026-11-15", status: "drafting", type: "" });
+    await saveSubmissions(fs, L, story, [{ ...row, status: "submitted" }]);
+    const out = fs.files[`${DIR}/Notes.md`];
+    expect(out).toContain("Fees come out of the travel budget.");
+    expect(out).toContain("Ask Ivo about the second round.");
+    expect(out).toContain("| Harbor Lights Fellowship | $40 | 2026-11-15 | submitted |");
+    const again = (await loadProject(fs, L, story)).submissions[0];
+    expect(again).toMatchObject({ where: "Harbor Lights Fellowship", deadline: "2026-11-15", status: "submitted" });
+  });
+
+  it("reads a table written without the outer pipes", async () => {
+    const table = "Where | Status | Deadline\n--- | --- | ---\nSaltwater Lab | submitted | 2026-12-01";
+    const { fs, story } = await setup({ [`${DIR}/Notes.md`]: NOTES(table) });
+    expect((await loadProject(fs, L, story)).submissions).toEqual([expect.objectContaining({ where: "Saltwater Lab", status: "submitted", deadline: "2026-12-01" })]);
   });
 });
