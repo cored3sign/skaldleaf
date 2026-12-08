@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { today } from "../domain/dates";
 import { goalPct, nudgeFor, projectPct, stageStats } from "../domain/nudge";
+import { PIPELINES } from "../domain/pipeline";
 import type { Story } from "../domain/types";
 import { useMomentum } from "../state/MomentumContext";
 import { useVault } from "../state/VaultContext";
@@ -13,6 +15,13 @@ export const shortDate = (iso: string): string => {
   return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : iso;
 };
 
+/** Four weeks from today, as an ISO date: a sensible first guess the writer adjusts. */
+const inFourWeeks = (): string => {
+  const [y, m, d] = today().split("-").map(Number);
+  const t = new Date(y, m - 1, d + 28);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+};
+
 /** The project header's percentages, its one nudge, and the milestone goal. */
 export function HeaderProgress({ story, busy, onSurvey, onShow }: { story: Story; busy: boolean; onSurvey: () => void; onShow: (taskId: string) => void }) {
   const { fs, refresh } = useVault();
@@ -20,10 +29,20 @@ export function HeaderProgress({ story, busy, onSurvey, onShow }: { story: Story
   const mine = suggested[story.key] ?? [];
   const nudge = nudgeFor(story, mine);
   const goal = goalPct(story);
+  const stages = PIPELINES[story.format];
   const [editing, setEditing] = useState(false);
   const [stage, setStageN] = useState(String(Math.max(story.stage, story.goal?.stage ?? story.stage)));
   const [by, setBy] = useState(story.goal?.by ?? "");
+  const [dated, setDated] = useState(Boolean(story.goal?.by));
   const [error, setError] = useState("");
+
+  /** Opens the form on the saved goal, or on the current stage with no date. */
+  const openForm = () => {
+    setStageN(String(Math.max(story.stage, story.goal?.stage ?? story.stage)));
+    setBy(story.goal?.by ?? "");
+    setDated(Boolean(story.goal?.by));
+    setEditing(true);
+  };
 
   const saveGoal = async (next: Parameters<typeof setGoal>[2]) => {
     if (!fs) return;
@@ -62,32 +81,56 @@ export function HeaderProgress({ story, busy, onSurvey, onShow }: { story: Story
       {editing ? (
         <form
           className="goalform"
+          aria-label="Milestone goal"
           onSubmit={(e) => {
             e.preventDefault();
-            void saveGoal({ stage: Number(stage), ...(by ? { by } : {}) });
+            void saveGoal({ stage: Number(stage), ...(dated && by ? { by } : {}) });
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setEditing(false);
           }}
         >
-          <label htmlFor="goal-stage">Finish stage</label>
-          <select id="goal-stage" className="field" value={stage} onChange={(e) => setStageN(e.target.value)}>
+          <label htmlFor="goal-stage">Finish</label>
+          <select id="goal-stage" className="gsel" autoFocus value={stage} onChange={(e) => setStageN(e.target.value)}>
             {Array.from({ length: 9 - story.stage }, (_, i) => story.stage + i).map((n) => (
               <option key={n} value={String(n)}>
-                {n}
+                {`${n} · ${stages[n - 1]}`}
               </option>
             ))}
           </select>
-          <label htmlFor="goal-by">By (optional)</label>
-          <input id="goal-by" className="field" type="date" value={by} onChange={(e) => setBy(e.target.value)} />
-          <button type="submit" className="btn primary">
-            Save goal
-          </button>
-          <button type="button" className="btn" onClick={() => setEditing(false)}>
-            Cancel
-          </button>
+          {dated ? (
+            <>
+              <label htmlFor="goal-by">By</label>
+              <input id="goal-by" className="gdate" type="date" value={by} onChange={(e) => setBy(e.target.value)} />
+              <button type="button" className="linkish" onClick={() => setDated(false)}>
+                Remove date
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="linkish"
+              onClick={() => {
+                if (!by) setBy(inFourWeeks());
+                setDated(true);
+              }}
+            >
+              Add a date
+            </button>
+          )}
+          <span className="gactions">
+            <button type="button" className="btn quiet" onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn primary">
+              Save goal
+            </button>
+          </span>
         </form>
       ) : story.goal ? (
         <p className="goal">
-          <span>{`Goal: finish stage ${story.goal.stage}${story.goal.by ? ` by ${shortDate(story.goal.by)}` : ""} · ${goal}%`}</span>{" "}
-          <button type="button" className="linkish" onClick={() => setEditing(true)}>
+          <span>{`Goal: finish ${stages[story.goal.stage - 1] ?? `stage ${story.goal.stage}`}${story.goal.by ? ` by ${shortDate(story.goal.by)}` : ""} · ${goal}%`}</span>{" "}
+          <button type="button" className="linkish" onClick={openForm}>
             Change
           </button>{" "}
           <button type="button" className="linkish" onClick={() => void saveGoal(null)}>
@@ -95,7 +138,7 @@ export function HeaderProgress({ story, busy, onSurvey, onShow }: { story: Story
           </button>
         </p>
       ) : (
-        <button type="button" className="linkish" onClick={() => setEditing(true)}>
+        <button type="button" className="linkish" onClick={openForm}>
           Set a goal
         </button>
       )}
