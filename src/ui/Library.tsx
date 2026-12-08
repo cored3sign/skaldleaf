@@ -11,6 +11,7 @@ const HINTS: Record<LibraryKind, string> = {
   "Plot devices": "Engines that drive a story: a deadline, a secret record, a wager.",
   Scenes: "Situations you keep returning to, ready to drop into a new story.",
   Dialogue: "Lines worth keeping until the right character says them.",
+  "Themes & symbols": "Ideas and images that run through your stories: what they keep asking, and what stands for it.",
 };
 const LAYERED: ReadonlySet<LibraryKind> = new Set(["Characters", "Scenes"]);
 
@@ -148,7 +149,10 @@ function ItemCard({ item, onEdit, onPull }: { item: LibraryItem; onEdit: () => v
       <b id={id}>{item.title}</b>
       {summary(item) && <p>{summary(item)}</p>}
       <div className="foot">
-        <span title={item.usedIn.join(", ") || undefined}>{n === 0 ? "Not used yet" : `Used in ${n} ${n === 1 ? "story" : "stories"}`}</span>
+        <span className="lobj-use">
+          <span title={item.usedIn.join(", ") || undefined}>{n === 0 ? "Not used yet" : `Used in ${n} ${n === 1 ? "story" : "stories"}`}</span>
+          {item.seenIn.length > 0 && <span title={item.seenIn.join(", ")}>{`Seen in ${item.seenIn.length} ${item.seenIn.length === 1 ? "story" : "stories"}`}</span>}
+        </span>
         <span className="lobj-actions">
           <button type="button" className="linkish" aria-label={`Edit ${item.title}`} onClick={onEdit}>
             Edit

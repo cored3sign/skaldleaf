@@ -197,6 +197,7 @@ A pleasant official who treats every person as a line item.
 Patient, cryptic, guards a secret out of love.
 `,
     "Library/Plot devices.md": `---\nskaldleaf: library\nkind: Plot devices\n---\n## The Premature Record\n\nEvidence of an event that hasn't happened yet.\n\n## The Ticking Deadline\n\nA clock that forces choices.\n`,
+    "Library/Themes & symbols.md": `---\nskaldleaf: library\nkind: Themes & symbols\n---\n## The record that lies\n\n- seen_in: Saltglass, The Lighthouse Ledger\n\nA written record that can't be trusted, and the person who has to decide whether to correct it.\n\n## Light kept burning\n\n- seen_in: Lanternfall, The Lighthouse Ledger\n\nA light someone tends for people who may never come back.\n`,
     "Library/Scenes.md": `---\nskaldleaf: library\nkind: Scenes\n---\n## The Empty Harbor\n\nA character searches for something the record insists is there.\n`,
     "Library/Dialogue.md": `---\nskaldleaf: library\nkind: Dialogue\n---\n## It's early\n\n"It isn't wrong. It's early."\n`,
     "Universes/The Lamplit Coast.md": `---

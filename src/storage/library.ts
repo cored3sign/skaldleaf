@@ -8,7 +8,7 @@ import { resolvePath, type Layout } from "./layout";
 import { addNote, renderCharacter, renderPlotline, renderScene, saveSection, type Character } from "./project";
 import { appendSection, parseSections, replaceSection, type Row } from "./sections";
 
-export const LIBRARY_KINDS = ["Characters", "Plot devices", "Scenes", "Dialogue"] as const;
+export const LIBRARY_KINDS = ["Characters", "Plot devices", "Scenes", "Dialogue", "Themes & symbols"] as const;
 export type LibraryKind = (typeof LIBRARY_KINDS)[number];
 
 export interface LibraryItem {
@@ -20,6 +20,8 @@ export interface LibraryItem {
   beneath: Row[];
   /** Titles of the stories that use it, sorted. */
   usedIn: string[];
+  /** Stories it was gathered from without linking them (`seen_in: A, B`). */
+  seenIn: string[];
   index: number;
 }
 
@@ -70,7 +72,7 @@ export async function readLibrary(fs: VaultFs, layout: Layout): Promise<LibraryI
     const text = await readIf(fs, libraryPath(layout, kind));
     if (text === null) continue;
     parseSections(bodyOf(text)).sections.forEach((s, index) =>
-      out.push({ kind, title: s.title, text: s.rest, meta: s.meta, page: s.page, beneath: s.beneath, usedIn: [], index }),
+      out.push({ kind, title: s.title, text: s.rest, meta: s.meta, page: s.page, beneath: s.beneath, usedIn: [], seenIn: (s.meta.seen_in ?? "").split(",").map((t) => t.trim()).filter(Boolean), index }),
     );
   }
   return out;
@@ -91,7 +93,7 @@ export async function loadLibrary(fs: VaultFs, layout: Layout, stories: Story[])
     }
     const notes = await readIf(fs, resolvePath(layout, "notes", { story: story.key }));
     for (const m of notes?.matchAll(/^- \*\*From the library: (.+?)\*\*/gm) ?? []) {
-      const item = lib.find((i) => i.kind === "Dialogue" && lc(i.title) === lc(m[1]));
+      const item = lib.find((i) => (i.kind === "Dialogue" || i.kind === "Themes & symbols") && lc(i.title) === lc(m[1]));
       if (item) users.get(item)?.add(story.title);
     }
   }
@@ -158,7 +160,7 @@ export async function detach(fs: VaultFs, layout: Layout, story: Story, c: Chara
 
 const row = (rows: Row[], field: string) => rows.find((r) => lc(r.field) === lc(field))?.value ?? "";
 
-/** Adds a linked copy of `item` to a story: characters, scenes and plot devices as sections, a line of dialogue as a project note. */
+/** Adds a linked copy of `item` to a story: characters, scenes and plot devices as sections, a line of dialogue or a theme as a project note. */
 export async function pullIntoStory(fs: VaultFs, layout: Layout, item: LibraryItem, story: Story): Promise<void> {
   const ref = refOf(item);
   switch (item.kind) {
@@ -169,6 +171,7 @@ export async function pullIntoStory(fs: VaultFs, layout: Layout, item: LibraryIt
     case "Plot devices":
       return saveSection(fs, layout, story, "plotlines", null, renderPlotline({ title: item.title, text: item.text, beats: [], meta: { instance_of: ref } }));
     case "Dialogue":
+    case "Themes & symbols":
       return addNote(fs, layout, story, { where: `${DIALOGUE_NOTE}${item.title}`, text: item.text || item.title });
   }
 }

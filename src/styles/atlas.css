@@ -250,7 +250,8 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 .glossary dd { margin: 2px 0 0; color: var(--ink2); }
 
 /* Library */
-.libgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+.libgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 22px; }
+.lobj .lobj-use { display: flex; flex-direction: column; gap: 1px; }
 .libcol h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 10px; font: 400 24px var(--story); }
 .lobj { margin-bottom: 10px; padding: 13px 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); transition: transform .3s var(--ease-out), box-shadow .3s; }
 .lobj:hover { transform: translateY(-3px); box-shadow: var(--shadow); }

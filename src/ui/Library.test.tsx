@@ -38,7 +38,14 @@ describe("library view", () => {
     const item = await screen.findByRole("article", { name: "The Smiling Auditor" });
     expect(item).toHaveTextContent("A pleasant official");
     expect(await within(item).findByText("Used in 1 story")).toBeInTheDocument();
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.replace(/\d+$/, "").trim())).toEqual(["Characters", "Plot devices", "Scenes", "Dialogue"]);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.replace(/\d+$/, "").trim())).toEqual(["Characters", "Plot devices", "Scenes", "Dialogue", "Themes & symbols"]);
+  });
+
+  it("says which stories an item was gathered from", async () => {
+    renderLibrary({ "Library/Themes & symbols.md": "---\nskaldleaf: library\nkind: Themes & symbols\n---\n## The record that lies\n\n- seen_in: Saltglass, The Lighthouse Ledger\n\nA written record that can't be trusted.\n" });
+    const theme = await screen.findByRole("article", { name: "The record that lies" });
+    expect(within(theme).getByText("Seen in 2 stories")).toHaveAttribute("title", "Saltglass, The Lighthouse Ledger");
+    expect(within(theme).getByText("Not used yet")).toBeInTheDocument();
   });
 
   it("pulls an item into a story", async () => {

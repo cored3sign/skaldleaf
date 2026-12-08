@@ -36,7 +36,7 @@ export interface SectionInput {
 
 const HEADING = /^## (?!#)(.*?)\s*$/;
 /** Only the keys Skaldleaf writes are meta; any other `- key: value` line is the writer's own list item. */
-const META = /^- (role|instance_of|overrides|detached|detach_note|slug|act|kind|in [^:*\n]+?):(?:\s(.*))?$/;
+const META = /^- (role|instance_of|overrides|detached|detach_note|slug|act|kind|seen_in|in [^:*\n]+?):(?:\s(.*))?$/;
 const LOOKS_META = /^- [a-z][^:*\n]*?:(?:\s.*)?$/;
 /** `- **Field:** value`, or the common `- **Field**: value`. */
 const ROW = /^- \*\*(.+?)(?::\*\*|\*\*:)\s?(.*)$/;
