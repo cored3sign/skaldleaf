@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MemoryFs } from "./fs";
 import { PRESETS } from "./layout";
-import { createStory, ensureFile, listStories, setGoal, setLogline, setPromise, setStage } from "./stories";
+import { createStory, ensureFile, listStories, setEmblem, setGoal, setLogline, setPromise, setStage } from "./stories";
 import { sampleFiles } from "../test/sampleVault";
 
 const L = PRESETS.byStory;
@@ -160,6 +160,21 @@ describe("stories", () => {
       await setGoal(fs, story, null);
       expect(fs.files["Stories/Saltglass/Saltglass.md"]).not.toContain("goal");
       expect((await listStories(fs, L)).stories[0].goal).toBeUndefined();
+    });
+
+    it("reads a chosen drawing and ignores one Skaldleaf doesn't have", async () => {
+      expect((await read("emblem: ship\n")).story.emblem).toBe("ship");
+      expect((await read("emblem: dragon-of-doom\n")).story.emblem).toBeUndefined();
+    });
+
+    it("setEmblem saves a choice and clears it back to automatic", async () => {
+      const { fs, story } = await read("");
+      const chosen = await setEmblem(fs, story, "ship");
+      expect(chosen.emblem).toBe("ship");
+      expect(fs.files["Stories/Saltglass/Saltglass.md"]).toContain("emblem: ship\n");
+      const auto = await setEmblem(fs, chosen, null);
+      expect(auto.emblem).toBeUndefined();
+      expect(fs.files["Stories/Saltglass/Saltglass.md"]).not.toContain("emblem");
     });
   });
 });

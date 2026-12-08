@@ -434,3 +434,17 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 .tweaks .opinionbox .keyform { display: grid; gap: 6px; }
 .tweaks .opinionbox .sub { margin: 0; font-size: 12.5px; color: var(--ink3); }
 .tweaks .keynote { margin: 0; font-size: 13.5px; }
+
+/* Story drawing: a faint line drawing on the right of the project header, and its picker. */
+.phead .emblem { position: absolute; top: 50%; right: max(48px, calc((100% - 1360px) / 2 + 56px)); width: 184px; height: 184px; transform: translateY(-44%); opacity: .42; pointer-events: none; }
+.phead .emblem svg { width: 100%; height: 100%; stroke-width: 1.25; }
+.phead .emblem-ctl { position: absolute; right: max(32px, calc((100% - 1360px) / 2 + 32px)); bottom: 12px; z-index: 2; font-size: 13px; }
+.phead .emblem-ctl > .linkish { color: #1b2b34; opacity: .7; }
+.phead .emblem-ctl > .linkish:hover, .phead .emblem-ctl > .linkish[aria-expanded="true"] { opacity: 1; }
+.phead .epicker { position: absolute; right: 0; bottom: 24px; display: grid; grid-template-columns: repeat(14, 34px); gap: 4px; padding: 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); box-shadow: var(--shadow); animation: pop .2s var(--ease-out); }
+.phead .eopt { width: 34px; height: 34px; padding: 5px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--ink2); cursor: pointer; }
+.phead .eopt:hover { background: var(--paper); color: var(--ink); }
+.phead .eopt[aria-pressed="true"] { border-color: var(--route); background: var(--route-soft); color: var(--route); }
+.phead .eopt svg { width: 100%; height: 100%; stroke-width: 2.6; }
+.phead .emblem-ctl .error { position: absolute; right: 0; bottom: 24px; width: max-content; max-width: 360px; }
+@media (max-width: 1100px) { .phead .emblem, .phead .emblem-ctl { display: none; } }

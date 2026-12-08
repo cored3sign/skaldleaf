@@ -206,6 +206,24 @@ describe("project shell", () => {
       await waitFor(() => expect(fs.files[SALTGLASS]).not.toContain("goal"));
     });
 
+    it("draws a line drawing that fits the story, and lets the writer choose another", async () => {
+      const { fs, user } = renderShell();
+      await screen.findByRole("region", { name: "Progress" });
+      const drawn = () => document.querySelector(".phead [data-emblem]")?.getAttribute("data-emblem");
+      expect(drawn()).toBe("vase");
+      await user.click(screen.getByRole("button", { name: "Change drawing" }));
+      const picker = screen.getByRole("group", { name: "Drawings" });
+      expect(within(picker).getByRole("button", { name: "Glass vessel (automatic)" })).toHaveAttribute("aria-pressed", "true");
+      await user.click(within(picker).getByRole("button", { name: "Sailing ship" }));
+      await waitFor(() => expect(drawn()).toBe("ship"));
+      expect(fs.files[SALTGLASS]).toContain("emblem: ship\n");
+      expect(screen.queryByRole("group", { name: "Drawings" })).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Change drawing" }));
+      await user.click(within(screen.getByRole("group", { name: "Drawings" })).getByRole("button", { name: "Glass vessel (automatic)" }));
+      await waitFor(() => expect(drawn()).toBe("vase"));
+      expect(fs.files[SALTGLASS]).not.toContain("emblem");
+    });
+
     it("saves a goal without a date, and Escape closes the form", async () => {
       const { fs, user } = renderShell();
       const head = await screen.findByRole("region", { name: "Progress" });
