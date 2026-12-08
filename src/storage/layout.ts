@@ -213,7 +213,8 @@ function upgradeLayout(layout: Omit<Layout, "plotlines">): Layout {
   const at = bible.lastIndexOf("Bible");
   const derived = at >= 0 ? `${bible.slice(0, at)}Plotlines${bible.slice(at + 5)}` : `${bible.slice(0, bible.lastIndexOf("/") + 1)}{story} Plotlines.md`;
   const candidates = [derived, PRESETS.byStory.plotlines, PRESETS.byType.plotlines];
-  const fits = (p: string) => !validateLayout({ ...layout, plotlines: p } as Layout).some((i) => i.kind === "plotlines");
+  // A vault this old has no logbook pattern either; validate against a stand-in until addLogbook picks one.
+  const fits = (p: string) => !validateLayout({ logbook: PRESETS.byStory.logbook, ...(layout as Partial<Layout>), plotlines: p } as Layout).some((i) => i.kind === "plotlines");
   return { ...layout, plotlines: candidates.find(fits) ?? derived } as Layout;
 }
 

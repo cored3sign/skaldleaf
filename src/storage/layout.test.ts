@@ -122,4 +122,17 @@ describe("the logbook", () => {
     expect(flat.logbook).toBe("Logbook/Logbook.md");
     expect(validateLayout(flat).filter((i) => i.kind === "logbook")).toEqual([]);
   });
+
+  it("opens a phase-1 config, made before both plotlines and the logbook", () => {
+    const plotlines = ["Stories/{story}/Plotlines.md", "Bibles/{story} Plotlines.md"];
+    for (const [i, preset] of [PRESETS.byStory, PRESETS.byType].entries()) {
+      const layout: Partial<Layout> = { ...preset };
+      delete layout.plotlines;
+      delete layout.logbook;
+      const parsed = parseConfig(JSON.stringify({ skaldleaf: 1, name: "Harbor Stories", layout, createdWith: "0.1.0" })).layout;
+      expect(parsed.plotlines).toBe(plotlines[i]);
+      expect(parsed.logbook).toBe("Logbook.md");
+      expect(validateLayout(parsed)).toEqual([]);
+    }
+  });
 });
