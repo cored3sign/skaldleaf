@@ -5,6 +5,7 @@ import { useVault } from "../state/VaultContext";
 import { celebrate as celebrateWin } from "./celebrate";
 import { setStage } from "../storage/stories";
 import { Contours } from "./Contours";
+import { HeaderEmblem } from "./Emblem";
 import { FORMAT_TINTS } from "./formats";
 import { animate, drawStroke, EASE_OUT, motionOK, SPRING } from "./motion";
 import { HeaderProgress } from "./HeaderProgress";
@@ -163,6 +164,7 @@ export function ProjectShell({ storyKey, onBack }: { storyKey: string; onBack: (
     <>
       <section className="phead" style={{ "--tint": tint, viewTransitionName: "story-plate" } as CSSProperties}>
         <Contours seed={story.key} tint={deep} w={1440} h={200} lines={7} />
+        <HeaderEmblem story={story} color={deep} />
         <div className="in">
           <button type="button" className="back" onClick={onBack}>
             <span aria-hidden="true">← </span>All stories

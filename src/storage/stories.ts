@@ -1,4 +1,5 @@
 import { FORMS, isFormat, type Format } from "../domain/pipeline";
+import { isEmblemId } from "../domain/emblems";
 import { PROMISES, type Goal, type PromiseRating, type Story, type StoryProblem, type TaskState } from "../domain/types";
 import { parseNote, stringifyNote, updateFrontmatter } from "./frontmatter";
 import type { VaultFs } from "./fs";
@@ -72,6 +73,7 @@ export async function listStories(fs: VaultFs, layout: Layout): Promise<{ storie
       promiseOn: readPromise(d.promise) ? date_(d.promise_on) : undefined,
       goal: readGoal(d.goal),
       created: date_(d.created),
+      emblem: isEmblemId(d.emblem) ? d.emblem : undefined,
     });
   }
   stories.sort((a, b) => a.title.localeCompare(b.title));
@@ -147,6 +149,12 @@ export async function setPromise(fs: VaultFs, story: Story, rating: PromiseRatin
   const on = today();
   await patch(fs, story, { promise: rating, promise_by: by, promise_on: on });
   return { ...story, promise: rating, promiseBy: by, promiseOn: on };
+}
+
+/** Saves the writer's choice of header drawing, or clears it back to automatic. */
+export async function setEmblem(fs: VaultFs, story: Story, id: string | null): Promise<Story> {
+  await patch(fs, story, { emblem: id ?? undefined });
+  return { ...story, emblem: id ?? undefined };
 }
 
 export async function setGoal(fs: VaultFs, story: Story, goal: Goal | null): Promise<Story> {

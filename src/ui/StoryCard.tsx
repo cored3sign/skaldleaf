@@ -2,7 +2,9 @@ import type { CSSProperties } from "react";
 import { PIPELINES } from "../domain/pipeline";
 import { nudgeFor, projectPct, stageStats } from "../domain/nudge";
 import type { Story } from "../domain/types";
+import { emblemFor } from "../domain/emblems";
 import { Contours, hash } from "./Contours";
+import { EmblemArt } from "./Emblem";
 import { FORMAT_TINTS } from "./formats";
 import { RouteLine } from "./RouteLine";
 
@@ -34,6 +36,9 @@ export function StoryCard({ story, onOpen, suggested = [] }: { story: Story; onO
     <button type="button" className="t" data-key={story.key} style={{ "--tint": tint } as CSSProperties} aria-label={`Open ${story.title}`} onClick={() => onOpen(story.key)}>
       <div className="plate">
         <Contours seed={story.key} tint={deep} />
+        <span className="emblem" style={{ color: deep }}>
+          <EmblemArt emblem={emblemFor(story)} />
+        </span>
         <span className="ref" aria-hidden="true">{gridRef(story.key)}</span>
         <span className="fmt">{story.form}</span>
         {badge && (

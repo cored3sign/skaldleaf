@@ -34,6 +34,8 @@ export interface Story {
   goal?: Goal;
   /** Frontmatter `created`, YYYY-MM-DD. */
   created?: string;
+  /** A drawing the writer chose for the header; unset means automatic. */
+  emblem?: string;
 }
 
 export interface StoryProblem {

@@ -143,4 +143,22 @@ describe("library", () => {
     const usage = await loadLibrary(fs, L, (await listStories(fs, L)).stories);
     expect(usage.find((i) => i.kind === "Dialogue")!.usedIn).toEqual(["Saltglass"]);
   });
+
+  it("keeps themes and symbols, pulled into project notes and counted as a use", async () => {
+    const { fs, stories } = await setup({
+      "Library/Themes & symbols.md": "---\nskaldleaf: library\nkind: Themes & symbols\n---\n## The record that lies\n\n- seen_in: Saltglass, The Lighthouse Ledger\n\nA written record that can't be trusted.\n",
+    });
+    const salt = stories.find((s) => s.title === "Saltglass")!;
+    const theme = (await readLibrary(fs, L)).find((i) => i.kind === "Themes & symbols")!;
+    expect(theme).toMatchObject({ kind: "Themes & symbols", title: "The record that lies", seenIn: ["Saltglass", "The Lighthouse Ledger"] });
+    await pullIntoStory(fs, L, theme, salt);
+    expect(fs.files["Stories/Saltglass/Notes.md"]).toMatch(/- \*\*From the library: The record that lies\*\* \(\d{4}-\d\d-\d\d\): A written record that can't be trusted\./);
+    const usage = await loadLibrary(fs, L, (await listStories(fs, L)).stories);
+    expect(usage.find((i) => i.kind === "Themes & symbols")!.usedIn).toEqual(["Saltglass"]);
+  });
+
+  it("an item without seen_in has an empty list", async () => {
+    const { fs } = await setup({ "Library/Dialogue.md": "---\nskaldleaf: library\nkind: Dialogue\n---\n## Early\n\nIt's early.\n" });
+    expect((await readLibrary(fs, L)).find((i) => i.title === "Early")!.seenIn).toEqual([]);
+  });
 });

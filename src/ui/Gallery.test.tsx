@@ -37,6 +37,16 @@ describe("gallery", () => {
     expect(onOpen).toHaveBeenCalledWith("Saltglass");
   });
 
+  it("draws each story's line drawing on its card, honouring a chosen one", async () => {
+    const files = sampleFiles();
+    files["Stories/Saltglass/Saltglass.md"] = files["Stories/Saltglass/Saltglass.md"].replace("created:", "emblem: ship\ncreated:");
+    renderGallery(files);
+    const drawing = async (title: string) => (await screen.findByRole("button", { name: `Open ${title}` })).querySelector(".plate [data-emblem]")?.getAttribute("data-emblem");
+    expect(await drawing("The Lighthouse Ledger")).toBe("lighthouse");
+    expect(await drawing("Lanternfall")).toBe("lantern");
+    expect(await drawing("Saltglass")).toBe("ship");
+  });
+
   it("filters by format", async () => {
     const { user } = renderGallery();
     await screen.findByRole("button", { name: "Open Saltglass" });

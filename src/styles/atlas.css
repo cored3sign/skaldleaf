@@ -250,7 +250,8 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 .glossary dd { margin: 2px 0 0; color: var(--ink2); }
 
 /* Library */
-.libgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+.libgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 22px; }
+.lobj .lobj-use { display: flex; flex-direction: column; gap: 1px; }
 .libcol h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 10px; font: 400 24px var(--story); }
 .lobj { margin-bottom: 10px; padding: 13px 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); transition: transform .3s var(--ease-out), box-shadow .3s; }
 .lobj:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
@@ -389,6 +390,8 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 /* Progress on the cards. */
 .pcts { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 600; color: var(--ink3); }
 .t .nudge { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--route); }
+.plate .emblem { position: absolute; right: 16px; bottom: 6px; width: 64px; height: 64px; opacity: .5; pointer-events: none; }
+.plate .emblem svg { display: block; width: 100%; height: 100%; stroke-width: 2; }
 .plate .promise { position: absolute; bottom: 9px; left: 10px; padding: 1px 8px; border-radius: 3px; font-size: 12px; font-weight: 700; }
 .plate .promise.push { background: var(--route); color: #fff; }
 .plate .promise.backburner { background: rgba(255, 255, 255, .78); color: #4a5c66; }
@@ -401,8 +404,16 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 .phead .hprogress .pcts { gap: 14px; font-size: 14.5px; color: var(--ink); }
 .phead .hprogress .nudge { font-weight: 600; color: #8f2a1c; }
 .phead .hprogress .linkish { color: #1b2b34; }
-.phead .goalform { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
-.phead .goalform .field { width: auto; padding: 4px 8px; }
+.phead .goalform { flex-basis: 100%; max-width: max-content; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin-top: 2px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); box-shadow: var(--shadow); font-size: 14.5px; }
+.phead .goalform label { font-weight: 600; color: var(--ink2); }
+.phead .goalform .gsel, .phead .goalform .gdate { height: 34px; margin: 0; border: 1px solid var(--rule); border-radius: 5px; background-color: var(--paper); color: var(--ink); font-size: 14.5px; -webkit-appearance: none; appearance: none; }
+.phead .goalform .gsel { padding: 0 30px 0 10px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2351606a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; cursor: pointer; }
+.phead .goalform .gdate { padding: 0 8px; }
+.phead .goalform .gdate::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+.phead .goalform .gdate::-webkit-calendar-picker-indicator { opacity: .6; cursor: pointer; }
+.phead .goalform .gsel:focus-visible, .phead .goalform .gdate:focus-visible { outline: 2px solid var(--route); outline-offset: 1px; }
+.phead .goalform .gactions { display: flex; gap: 4px; margin-left: 6px; }
+.phead .goalform .gactions .btn { min-height: 34px; padding: 0 14px; font-size: 14.5px; }
 .looks-done { display: flex; gap: 10px; align-items: center; margin: 6px 0 10px; padding: 6px 10px; border-radius: 6px; background: var(--route-soft); font-weight: 600; }
 .deadline-steps ol { flex-basis: 100%; margin: 0; padding-left: 22px; }
 
@@ -426,3 +437,17 @@ body { transition: background-color .5s, color .5s; scrollbar-color: var(--ink3)
 .tweaks .opinionbox .keyform { display: grid; gap: 6px; }
 .tweaks .opinionbox .sub { margin: 0; font-size: 12.5px; color: var(--ink3); }
 .tweaks .keynote { margin: 0; font-size: 13.5px; }
+
+/* Story drawing: a faint line drawing on the right of the project header, and its picker. */
+.phead .emblem { position: absolute; top: 50%; right: max(48px, calc((100% - 1360px) / 2 + 56px)); width: 184px; height: 184px; transform: translateY(-44%); opacity: .42; pointer-events: none; }
+.phead .emblem svg { width: 100%; height: 100%; stroke-width: 1.25; }
+.phead .emblem-ctl { position: absolute; right: max(32px, calc((100% - 1360px) / 2 + 32px)); bottom: 12px; z-index: 2; font-size: 13px; }
+.phead .emblem-ctl > .linkish { color: #1b2b34; opacity: .7; }
+.phead .emblem-ctl > .linkish:hover, .phead .emblem-ctl > .linkish[aria-expanded="true"] { opacity: 1; }
+.phead .epicker { position: absolute; right: 0; bottom: 24px; display: grid; grid-template-columns: repeat(14, 34px); gap: 4px; padding: 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); box-shadow: var(--shadow); animation: pop .2s var(--ease-out); }
+.phead .eopt { width: 34px; height: 34px; padding: 5px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--ink2); cursor: pointer; }
+.phead .eopt:hover { background: var(--paper); color: var(--ink); }
+.phead .eopt[aria-pressed="true"] { border-color: var(--route); background: var(--route-soft); color: var(--route); }
+.phead .eopt svg { width: 100%; height: 100%; stroke-width: 2.6; }
+.phead .emblem-ctl .error { position: absolute; right: 0; bottom: 24px; width: max-content; max-width: 360px; }
+@media (max-width: 1100px) { .phead .emblem, .phead .emblem-ctl { display: none; } }
